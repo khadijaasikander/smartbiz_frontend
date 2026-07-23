@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import Register from './pages/auth/Register';
 
 // Placeholder pages — real versions come in Prompt 5 (auth pages)
 // and Prompt 6 (app shell + dashboard). These just prove routing works.
@@ -13,7 +14,7 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<PlaceholderPage name="Login" />} />
-        <Route path="/register" element={<PlaceholderPage name="Register" />} />
+        <Route path="/register" element={<Register/>} />
         <Route path="/verify-otp" element={<PlaceholderPage name="Verify OTP" />} />
 
         {/* Protected routes */}

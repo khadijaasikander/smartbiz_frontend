@@ -24,3 +24,23 @@ billing, settings) guarded by ProtectedRoute + AuthContext.
 **Result:** Placeholder pages render correctly. Unauthenticated
 visits to protected routes redirect to /login. Root path redirects
 to /dashboard -> /login when logged out.
+
+## 2026-07-23 — Frontend Core Skeleton Complete
+
+**Prompt:**
+Build foundational frontend layer: .env, variables.css, types/index.ts,
+services/api.ts (axios + JWT interceptor + refresh), utils/authEvents.ts
+(CustomEvent bridge), context/AuthContext.tsx (session state + restore),
+App.tsx (React Router v6, public/protected routes).
+
+**Result:**
+Full auth plumbing verified against real backend:
+- /api/auth/me/ correctly returns 401 on load when logged out
+- Protected routes redirect to /login when unauthenticated
+- Public routes (login/register/verify-otp) accessible without auth
+- Root path redirects through /dashboard -> /login as expected
+
+**Changes made:**
+Added missing POST /api/auth/token/refresh/ to backend (simplejwt's
+TokenRefreshView) — api.ts assumed this endpoint existed for silent
+token refresh, wasn't in original Prompt 3 scope.
