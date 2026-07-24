@@ -62,3 +62,15 @@ sidebar with backdrop-tap-to-close, auto-close on nav item click.
 
 **Result:** Fully responsive shell — desktop (240px), tablet
 (60px icon-only), mobile (hidden + hamburger-triggered overlay).
+
+## 2026-07-24 — App Shell Complete (Responsive)
+
+**Prompt:** Build Header.tsx, Sidebar.tsx, AppShell.tsx — full protected
+layout wrapping all 8 pages. Added responsive mobile hamburger menu
+with slide-in sidebar + backdrop after initial testing revealed sidebar
+had no way to reopen below 768px.
+
+**Result:** Complete, verified app frame — desktop (240px sidebar),
+tablet (60px icon-only), mobile (hidden + hamburger overlay). Active
+route highlighting, user dropdown, owner-only nav item filtering,
+unverified-user redirect all working.
