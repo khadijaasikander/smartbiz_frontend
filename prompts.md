@@ -44,3 +44,12 @@ Full auth plumbing verified against real backend:
 Added missing POST /api/auth/token/refresh/ to backend (simplejwt's
 TokenRefreshView) — api.ts assumed this endpoint existed for silent
 token refresh, wasn't in original Prompt 3 scope.
+
+## 2026-07-23 — Login Page (Auth Trilogy Complete)
+
+**Prompt:** Build Login.tsx — identifier (email/username) + password,
+wired to AuthContext.login(), special handling for unverified accounts
+with direct link to verify-otp.
+
+**Result:** Full Register -> OTP -> Login -> Dashboard loop working
+end-to-end in browser. Session persists across page refresh.
