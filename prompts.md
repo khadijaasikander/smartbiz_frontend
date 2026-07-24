@@ -65,12 +65,18 @@ sidebar with backdrop-tap-to-close, auto-close on nav item click.
 
 ## 2026-07-24 — App Shell Complete (Responsive)
 
-**Prompt:** Build Header.tsx, Sidebar.tsx, AppShell.tsx — full protected
-layout wrapping all 8 pages. Added responsive mobile hamburger menu
-with slide-in sidebar + backdrop after initial testing revealed sidebar
-had no way to reopen below 768px.
+**Prompt:**
+Build Header.tsx (breadcrumb, business name, avatar dropdown),
+Sidebar.tsx (nav items, owner-only filtering, user card), and
+AppShell.tsx (layout wrapper replacing ProtectedRoute). Wired into
+App.tsx for all 8 protected routes. Added responsive mobile hamburger
+menu with slide-in sidebar + backdrop after initial testing revealed
+the sidebar had no way to reopen below 768px.
 
-**Result:** Complete, verified app frame — desktop (240px sidebar),
-tablet (60px icon-only), mobile (hidden + hamburger overlay). Active
-route highlighting, user dropdown, owner-only nav item filtering,
-unverified-user redirect all working.
+**Result:**
+Complete, verified app frame — desktop (240px sidebar), tablet
+(60px icon-only), mobile (hidden + hamburger-triggered overlay with
+tap-outside-to-close and auto-close on nav click). Active route
+highlighting, user dropdown (Profile/Settings/Logout), owner-only
+"Employees" nav item filtering, unverified-user redirect to OTP page
+all working. This completes the Week 5 core UI shell milestone.
