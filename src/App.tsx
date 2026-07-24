@@ -1,11 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { AppShell } from './components/layout/AppShell';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
 
-
-
+// Placeholder pages — real versions come in later prompts
+// (Dashboard, Inventory, Orders, etc.). These just prove routing
+// and the app shell work correctly.
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
 }
@@ -16,80 +17,81 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register/>} />
+        <Route path="/register" element={<Register />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
 
-        {/* Protected routes */}
+        {/* Protected routes — each wrapped in AppShell, which handles
+            the auth check AND renders the sidebar/header frame */}
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Dashboard" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/inventory"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Inventory" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/vendors"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Vendors" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/orders"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Orders" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/expenses"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Expenses" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/employees"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Employees" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/ai-assistant"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="AI Assistant" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/billing"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Billing" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
         <Route
           path="/settings"
           element={
-            <ProtectedRoute>
+            <AppShell>
               <PlaceholderPage name="Settings" />
-            </ProtectedRoute>
+            </AppShell>
           }
         />
 

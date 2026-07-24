@@ -53,3 +53,12 @@ with direct link to verify-otp.
 
 **Result:** Full Register -> OTP -> Login -> Dashboard loop working
 end-to-end in browser. Session persists across page refresh.
+
+## 2026-07-24 — Responsive Sidebar (Mobile Hamburger Menu)
+
+**Prompt:** Sidebar was hidden with no way to reopen on mobile
+(<768px). Added hamburger menu button in Header, slide-in overlay
+sidebar with backdrop-tap-to-close, auto-close on nav item click.
+
+**Result:** Fully responsive shell — desktop (240px), tablet
+(60px icon-only), mobile (hidden + hamburger-triggered overlay).
