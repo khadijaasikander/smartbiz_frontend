@@ -94,3 +94,15 @@ clickable, navigating to /dashboard.
 Tablet view (768-1024px) now has a working collapse/expand toggle
 instead of being stuck icon-only with no way back. Logo click-to-home
 works from any page, including closing the mobile overlay on click.
+
+## 2026-07-25 — Inventory Frontend Page
+
+**Prompt:** Build Inventory.tsx — product grid with stock badges,
+category filter, Add/Edit Product drawer (with inline quick-add
+category), Stock Adjustment modal (wired to adjust-stock endpoint),
+delete with 409 conflict handling. New reusable Drawer/Modal UI
+components.
+
+**Result:** Full CRUD working in browser against real backend —
+create, edit, delete, stock adjustment all verified.
+
