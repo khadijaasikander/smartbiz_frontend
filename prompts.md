@@ -80,3 +80,17 @@ tap-outside-to-close and auto-close on nav click). Active route
 highlighting, user dropdown (Profile/Settings/Logout), owner-only
 "Employees" nav item filtering, unverified-user redirect to OTP page
 all working. This completes the Week 5 core UI shell milestone.
+
+## 2026-07-24 — Frontend Refactor + Sidebar UX Fixes
+
+**Prompt:** Update types/index.ts (integer IDs, new UserRole type with
+superuser/admin/floor_manager/salesperson/front_desk) and Sidebar.tsx
+(owner->superuser role check) to match backend architecture refactor.
+Also fixed tablet-breakpoint sidebar UX (added manual expand/collapse
+toggle, bigger icons, hover tooltips) and made the "SmartBiz" logo
+clickable, navigating to /dashboard.
+
+**Result:** Verified no leftover 'owner' references project-wide.
+Tablet view (768-1024px) now has a working collapse/expand toggle
+instead of being stuck icon-only with no way back. Logo click-to-home
+works from any page, including closing the mobile overlay on click.

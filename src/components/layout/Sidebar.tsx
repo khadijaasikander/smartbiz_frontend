@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -10,6 +11,8 @@ import {
   Settings,
   CreditCard,
   LogOut,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../ui/Badge';
@@ -34,6 +37,7 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user, business, logout } = useAuth();
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const initials = user
     ? `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase()
@@ -45,30 +49,47 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   return (
     <>
-      {/* Backdrop — only visible on mobile when sidebar is open;
-          tapping it closes the sidebar, same as tapping outside a modal */}
       {isOpen && <div className={styles.overlay} onClick={onClose} />}
 
-      <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''}`}>
-        <div className={styles.logo}>SmartBiz</div>
+      <aside
+        className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''} ${
+          isExpanded ? styles.expanded : ''
+        }`}
+      >
+        {/* Only visible in the tablet breakpoint (768-1024px) via CSS —
+            lets the user manually override the automatic icon-only mode */}
+        <button
+          className={styles.collapseToggle}
+          onClick={() => setIsExpanded((prev) => !prev)}
+          title={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+        >
+          {isExpanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+        </button>
+
+        <Link to="/dashboard" className={styles.logo} onClick={onClose}>
+          SmartBiz
+        </Link>
 
         <nav className={styles.nav}>
-          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'owner').map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onClose} // tapping a nav item on mobile closes the sidebar too
-                className={({ isActive }) =>
-                  `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
-                }
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'superuser').map(
+            (item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  title={item.label}
+                  className={({ isActive }) =>
+                    `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
+                  }
+                >
+                  <Icon size={20} />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            }
+          )}
         </nav>
 
         <div className={styles.userSection}>

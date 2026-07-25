@@ -14,6 +14,14 @@
   font-size: 1.25rem;
   font-weight: 700;
   color: white;
+  text-decoration: none;
+  display: block;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.logo:hover {
+  opacity: 0.85;
 }
 
 .nav {
@@ -135,5 +143,56 @@
     inset: 0;
     background: rgba(0, 0, 0, 0.4);
     z-index: 40;
+  }
+}
+
+.collapseToggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #2e2b3d;
+  border: none;
+  color: #a3a1b5;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: var(--btn-radius);
+  margin: 0.5rem;
+}
+
+.collapseToggle:hover {
+  background: var(--color-primary);
+  color: white;
+}
+
+/* Forces full-width sidebar even inside the tablet breakpoint below,
+   when the user manually expands it via the toggle button. */
+.sidebar.expanded {
+  width: 240px !important;
+}
+
+.sidebar.expanded .logo,
+.sidebar.expanded .navItem span,
+.sidebar.expanded .userInfo {
+  display: block !important;
+}
+
+.sidebar.expanded .navItem {
+  justify-content: flex-start !important;
+}
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  .sidebar {
+    width: 68px; /* was 60px — slightly roomier for the bigger icons below */
+  }
+  .logo,
+  .navItem span,
+  .userInfo {
+    display: none;
+  }
+  .navItem {
+    justify-content: center;
+  }
+  .collapseToggle {
+    display: flex; /* only appears in the tablet range */
   }
 }

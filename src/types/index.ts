@@ -1,20 +1,27 @@
 // ===== Auth =====
 
 export interface Business {
-  id: string;
+  id: number;
   name: string;
   slug: string;
   currency: string;
   timezone: string;
 }
 
+export type UserRole =
+  | 'superuser'
+  | 'admin'
+  | 'floor_manager'
+  | 'salesperson'
+  | 'front_desk';
+
 export interface User {
-  id: string;
+  id: number;
   email: string;
   username: string | null;
   first_name: string;
   last_name: string;
-  role: 'owner' | 'admin' | 'employee';
+  role: UserRole;
   is_verified: boolean;
 }
 
@@ -31,8 +38,8 @@ export type PlanTier = 'free' | 'pro' | 'enterprise';
 export type SubscriptionStatus = 'active' | 'past_due' | 'canceled' | 'trialing';
 
 export interface Subscription {
-  id: string;
-  business: string;
+  id: number;
+  business: number;
   stripe_customer_id: string;
   stripe_subscription_id: string;
   plan: PlanTier;
@@ -40,31 +47,48 @@ export interface Subscription {
   current_period_end: string | null;
 }
 
-// ===== Inventory (Week 6) =====
+// ===== Inventory =====
 
 export interface Category {
-  id: string;
+  id: number;
   name: string;
-  business: string | null;
+  business: number | null;
   is_global: boolean;
 }
 
+export type StockStatus = 'out_of_stock' | 'low_stock' | 'in_stock';
+
 export interface Product {
-  id: string;
+  id: number;
   name: string;
   sku: string;
-  category: string;
+  category: number;
+  category_name?: string;
   cost_price: number;
   sell_price: number;
   current_stock_cached: number;
   reorder_threshold: number;
-  business: string;
+  is_active: boolean;
+  stock_status: StockStatus;
+  business: number;
+}
+
+export type StockMovementReason = 'sale' | 'purchase' | 'manual_adjustment' | 'initial_stock';
+
+export interface StockMovement {
+  id: number;
+  product: number;
+  product_name?: string;
+  delta: number;
+  reason: StockMovementReason;
+  note: string;
+  created_at: string;
 }
 
 // ===== Vendors (Week 6) =====
 
 export interface Vendor {
-  id: string;
+  id: number;
   name: string;
   contact_person: string;
   email: string;
@@ -74,9 +98,9 @@ export interface Vendor {
 }
 
 export interface VendorProduct {
-  id: string;
-  vendor: string;
-  product: string;
+  id: number;
+  vendor: number;
+  product: number;
   supply_price: number;
   lead_time_days: number;
   is_preferred: boolean;
@@ -85,8 +109,8 @@ export interface VendorProduct {
 export type PurchaseOrderStatus = 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled';
 
 export interface PurchaseOrder {
-  id: string;
-  vendor: string;
+  id: number;
+  vendor: number;
   po_number: string;
   status: PurchaseOrderStatus;
   total_computed: number;
@@ -94,10 +118,10 @@ export interface PurchaseOrder {
 
 // ===== Orders (Week 6) =====
 
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'fulfilled' | 'cancelled';
+export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
 
 export interface Order {
-  id: string;
+  id: number;
   order_number: string;
   status: OrderStatus;
   customer_name: string;
@@ -107,9 +131,9 @@ export interface Order {
 }
 
 export interface OrderItem {
-  id: string;
-  order: string;
-  product: string;
+  id: number;
+  order: number;
+  product: number;
   quantity: number;
   unit_price: number;
   cost_price_at_sale: number;
@@ -118,7 +142,7 @@ export interface OrderItem {
 // ===== Expenses & Employees (Week 6) =====
 
 export interface Expense {
-  id: string;
+  id: number;
   amount: number;
   category: string;
   description: string;
@@ -128,7 +152,7 @@ export interface Expense {
 export type SalaryFrequency = 'monthly' | 'weekly' | 'biweekly';
 
 export interface Employee {
-  id: string;
+  id: number;
   name: string;
   email: string;
   role_title: string;
@@ -143,8 +167,8 @@ export interface Employee {
 // ===== AI Agent (Week 7) =====
 
 export interface InsightReport {
-  id: string;
-  business: string;
+  id: number;
+  business: number;
   trigger_query: string;
   content: string;
   model_used: string;
