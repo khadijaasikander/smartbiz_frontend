@@ -120,6 +120,17 @@ export interface PurchaseOrder {
 
 export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
 
+export interface OrderItem {
+  id: number;
+  order: number;
+  product: number;
+  product_name?: string;
+  quantity: number;
+  unit_price: number;
+  cost_price_at_sale: number;
+  subtotal?: number;
+}
+
 export interface Order {
   id: number;
   order_number: string;
@@ -127,18 +138,10 @@ export interface Order {
   customer_name: string;
   customer_email: string;
   total_computed: number;
+  items: OrderItem[];
   created_at: string;
+  updated_at?: string;
 }
-
-export interface OrderItem {
-  id: number;
-  order: number;
-  product: number;
-  quantity: number;
-  unit_price: number;
-  cost_price_at_sale: number;
-}
-
 // ===== Expenses & Employees (Week 6) =====
 
 export interface Expense {

@@ -106,3 +106,17 @@ components.
 **Result:** Full CRUD working in browser against real backend —
 create, edit, delete, stock adjustment all verified.
 
+## 2026-07-25 — Orders Page Complete
+
+**Prompt:** Build Orders.tsx — orders table, New Order drawer
+(dynamic item rows with live estimated total), Order detail drawer
+with status transition buttons and cancel confirmation. Added
+items: OrderItem[] to the Order type (was missing). Renamed
+"fulfilled" status to "completed" to match backend. Fixed missing
+View button column and table overflow clipping on narrow viewports
+(sidebar open + small screen).
+
+**Result:** Full order lifecycle working in browser — create, view,
+status transitions (pending -> confirmed -> processing -> completed),
+cancel with confirmation. Table now scrolls horizontally instead of
+clipping columns on narrow widths.

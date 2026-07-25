@@ -4,6 +4,7 @@ import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
 import Inventory from './pages/inventory/Inventory';
+import Orders from './pages/orders/Orders';
 
 // Placeholder pages — real versions come in later prompts
 // (Dashboard, Inventory, Orders, etc.). These just prove routing
@@ -51,7 +52,7 @@ function App() {
           path="/orders"
           element={
             <AppShell>
-              <PlaceholderPage name="Orders" />
+              <Orders />
             </AppShell>
           }
         />
