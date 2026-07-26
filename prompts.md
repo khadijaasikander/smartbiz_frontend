@@ -80,3 +80,11 @@ tap-outside-to-close and auto-close on nav click). Active route
 highlighting, user dropdown (Profile/Settings/Logout), owner-only
 "Employees" nav item filtering, unverified-user redirect to OTP page
 all working. This completes the Week 5 core UI shell milestone.
+
+## 2026-07-26 — Vendors Frontend
+
+**Prompt:** Build Vendors.tsx — card grid, add/edit drawer, detail drawer with nested price-list (VendorProduct) management. Matched conventions from Inventory.tsx (named component imports, extractList helper, snake_case fields, AxiosError typing).
+
+**Result:** Full CRUD for vendors + vendor-products from the UI. Price-list add now auto-closes the detail drawer after success.
+
+**Changes made:** Fixed types/index.ts to use snake_case matching actual API responses (initial version incorrectly assumed camelCase conversion). Added filterset_fields=["vendor"] to backend VendorProductViewSet to support ?vendor=<id> filtering. Cherry-picked Drawer, Modal, ConfirmDialog, and ToastContext from the still-unmerged feature/inventory-page branch, since Vendors depends on them and they didn't exist on dev yet. Added missing ToastProvider wrapper in main.tsx (needed once ToastContext was pulled in).
