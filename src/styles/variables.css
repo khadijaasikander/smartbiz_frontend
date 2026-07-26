@@ -1,0 +1,49 @@
+:root {
+  /* Backgrounds */
+  --color-bg-page: #f8f7fc;
+  --color-bg-card: #ffffff;
+  --color-bg-sidebar: #14131a;
+
+  /* Brand */
+  --color-primary: #5b35d5;
+  --color-primary-hover: #4c2fb8;
+  --color-lavender-mid: #7c5ce8;
+  --color-lavender-light: #ede8fd;
+
+  /* Text */
+  --color-heading: #2d1b69;
+  --color-body: #1e1c28;
+  --color-secondary: #6b6783;
+
+  /* Borders */
+  --color-border: #e2e0ec;
+  --color-border-purple: #d4c8fa;
+
+  /* Status */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #38bdf8;
+
+  /* Shape */
+  --card-shadow: 0 1px 3px rgba(91, 53, 213, 0.08);
+  --card-radius: 12px;
+  --btn-radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--color-bg-page);
+  color: var(--color-body);
+}
+
+.required-mark {
+  color: var(--color-danger);
+  margin-left: 2px;
+}

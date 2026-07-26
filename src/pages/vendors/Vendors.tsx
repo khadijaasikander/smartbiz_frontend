@@ -1,0 +1,464 @@
+import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin } from 'lucide-react';
+import { AxiosError } from 'axios';
+import { api } from '../../services/api';
+import { Drawer } from '../../components/ui/Drawer';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { useToast } from '../../context/ToastContext';
+import type { Vendor, VendorProduct, Product } from '../../types';
+import styles from './Vendors.module.css';
+
+function extractList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object' && 'results' in data) {
+    return (data as { results: T[] }).results;
+  }
+  return [];
+}
+
+interface VendorFormState {
+  name: string;
+  contact_person: string;
+  email: string;
+  phone: string;
+  address: string;
+}
+
+const EMPTY_VENDOR_FORM: VendorFormState = {
+  name: '',
+  contact_person: '',
+  email: '',
+  phone: '',
+  address: '',
+};
+
+interface VpFormState {
+  product: string;
+  supply_price: string;
+  lead_time_days: string;
+  is_preferred: boolean;
+}
+
+const EMPTY_VP_FORM: VpFormState = {
+  product: '',
+  supply_price: '',
+  lead_time_days: '7',
+  is_preferred: false,
+};
+
+export default function Vendors() {
+  const { showToast } = useToast();
+
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Add/Edit vendor drawer
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
+  const [form, setForm] = useState<VendorFormState>(EMPTY_VENDOR_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Vendor detail drawer (contact + price list)
+  const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
+  const [vendorProducts, setVendorProducts] = useState<VendorProduct[]>([]);
+  const [isLoadingVp, setIsLoadingVp] = useState(false);
+  const [vpForm, setVpForm] = useState<VpFormState>(EMPTY_VP_FORM);
+  const [isSavingVp, setIsSavingVp] = useState(false);
+
+  // Delete confirmation
+  const [pendingDelete, setPendingDelete] = useState<Vendor | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const [vendorsRes, productsRes] = await Promise.all([
+        api.get('/vendors/'),
+        api.get('/inventory/products/'),
+      ]);
+      setVendors(extractList<Vendor>(vendorsRes.data));
+      setProducts(extractList<Product>(productsRes.data));
+    } catch {
+      setLoadError('Could not load vendors. Please try refreshing the page.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  function openAddDrawer() {
+    setEditingVendor(null);
+    setForm(EMPTY_VENDOR_FORM);
+    setFormError(null);
+    setDrawerOpen(true);
+  }
+
+  function openEditDrawer(vendor: Vendor) {
+    setEditingVendor(vendor);
+    setForm({
+      name: vendor.name,
+      contact_person: vendor.contact_person,
+      email: vendor.email,
+      phone: vendor.phone,
+      address: vendor.address,
+    });
+    setFormError(null);
+    setDrawerOpen(true);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!form.name.trim()) {
+      setFormError('Vendor name is required.');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      if (editingVendor) {
+        const { data } = await api.patch(`/vendors/${editingVendor.id}/`, form);
+        setVendors((prev) => prev.map((v) => (v.id === data.id ? data : v)));
+        showToast(`"${data.name}" updated.`);
+      } else {
+        const { data } = await api.post('/vendors/', form);
+        setVendors((prev) => [data, ...prev]);
+        showToast(`"${data.name}" added.`);
+      }
+      setDrawerOpen(false);
+    } catch (err) {
+      const axiosErr = err as AxiosError<Record<string, string[]>>;
+      const data = axiosErr.response?.data;
+      const firstError = data ? Object.values(data)[0]?.[0] : null;
+      setFormError(firstError || 'Could not save vendor. Please check the fields.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function fetchVendorProducts(vendorId: number) {
+    setIsLoadingVp(true);
+    try {
+      const { data } = await api.get(`/vendor-products/?vendor=${vendorId}`);
+      setVendorProducts(extractList<VendorProduct>(data));
+    } catch {
+      showToast('Could not load price list.', 'error');
+    } finally {
+      setIsLoadingVp(false);
+    }
+  }
+
+  function openDetailDrawer(vendor: Vendor) {
+    setSelectedVendor(vendor);
+    setVpForm(EMPTY_VP_FORM);
+    fetchVendorProducts(vendor.id);
+  }
+
+  async function handleAddVendorProduct(e: FormEvent) {
+    e.preventDefault();
+    if (!selectedVendor) return;
+
+    if (!vpForm.product || !vpForm.supply_price) {
+      showToast('Select a product and enter a supply price.', 'error');
+      return;
+    }
+
+    setIsSavingVp(true);
+    try {
+      const { data } = await api.post('/vendor-products/', {
+        vendor: selectedVendor.id,
+        product: Number(vpForm.product),
+        supply_price: vpForm.supply_price,
+        lead_time_days: Number(vpForm.lead_time_days) || 7,
+        is_preferred: vpForm.is_preferred,
+      });
+      setVendorProducts((prev) => [...prev, data]);
+      setVpForm(EMPTY_VP_FORM);
+      showToast('Added to price list.');
+      setSelectedVendor(null); 
+    } catch (err) {
+      const axiosErr = err as AxiosError<Record<string, string[]>>;
+      const firstError = axiosErr.response?.data
+        ? Object.values(axiosErr.response.data)[0]?.[0]
+        : null;
+      showToast(firstError || 'Could not add product to price list.', 'error');
+    } finally {
+      setIsSavingVp(false);
+    }
+  }
+
+  async function handleRemoveVendorProduct(vp: VendorProduct) {
+    try {
+      await api.delete(`/vendor-products/${vp.id}/`);
+      setVendorProducts((prev) => prev.filter((item) => item.id !== vp.id));
+      showToast('Removed from price list.');
+    } catch {
+      showToast('Could not remove this item.', 'error');
+    }
+  }
+
+  function requestDelete(vendor: Vendor) {
+    setPendingDelete(vendor);
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/vendors/${pendingDelete.id}/`);
+      setVendors((prev) => prev.filter((v) => v.id !== pendingDelete.id));
+      showToast(`"${pendingDelete.name}" deleted.`);
+      setPendingDelete(null);
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ detail?: string }>;
+      const message =
+        axiosErr.response?.status === 409 || axiosErr.response?.status === 400
+          ? axiosErr.response.data?.detail || "This vendor has purchase order history and can't be deleted."
+          : 'Could not delete vendor.';
+      showToast(message, 'error');
+      setPendingDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  if (isLoading) {
+    return <div className={styles.page}>Loading vendors...</div>;
+  }
+
+  if (loadError) {
+    return <div className={styles.page}>{loadError}</div>;
+  }
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.headerRow}>
+        <h1 className={styles.title}>Vendors</h1>
+        <button className={styles.addButton} onClick={openAddDrawer}>
+          <Plus size={16} /> Add Vendor
+        </button>
+      </div>
+
+      {vendors.length === 0 ? (
+        <div className={styles.emptyState}>
+          No vendors yet. Click "Add Vendor" to add your first supplier.
+        </div>
+      ) : (
+        <div className={styles.grid}>
+          {vendors.map((vendor) => (
+            <div key={vendor.id} className={styles.card} onClick={() => openDetailDrawer(vendor)}>
+              <div className={styles.cardHeader}>
+                <div className={styles.vendorName}>{vendor.name}</div>
+                <div className={styles.cardActions} onClick={(e) => e.stopPropagation()}>
+                  <button className={styles.iconButton} onClick={() => openEditDrawer(vendor)}>
+                    <Pencil size={14} />
+                  </button>
+                  <button className={styles.iconButton} onClick={() => requestDelete(vendor)}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+
+              {vendor.contact_person && <div className={styles.contactPerson}>{vendor.contact_person}</div>}
+
+              <div className={styles.metaColumn}>
+                {vendor.email && (
+                  <span className={styles.metaRow}><Mail size={13} /> {vendor.email}</span>
+                )}
+                {vendor.phone && (
+                  <span className={styles.metaRow}><Phone size={13} /> {vendor.phone}</span>
+                )}
+                {vendor.address && (
+                  <span className={styles.metaRow}><MapPin size={13} /> {vendor.address}</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Add/Edit Vendor Drawer */}
+      <Drawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editingVendor ? 'Edit Vendor' : 'Add Vendor'}
+      >
+        <form onSubmit={handleSubmit}>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Vendor Name<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.name}
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Karachi Coffee Traders"
+            required
+          />
+        </div>
+
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Contact Person<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.contact_person}
+            onChange={(e) => setForm((prev) => ({ ...prev, contact_person: e.target.value }))}
+            required
+          />
+        </div>
+
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Email</label>
+          <input
+            className={styles.formInput}
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Phone<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.phone}
+            onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+            required
+          />
+        </div>
+
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Address<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.address}
+            onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
+            required
+          />
+        </div>
+
+          {formError && <div className={styles.errorText}>{formError}</div>}
+
+          <button type="submit" className={styles.submitButton} disabled={isSaving}>
+            {isSaving ? 'Saving...' : editingVendor ? 'Save Changes' : 'Add Vendor'}
+          </button>
+        </form>
+      </Drawer>
+
+      {/* Vendor Detail Drawer — contact + price list */}
+      <Drawer
+        isOpen={!!selectedVendor}
+        onClose={() => setSelectedVendor(null)}
+        title={selectedVendor?.name ?? ''}
+      >
+        {selectedVendor && (
+          <div>
+            <div className={styles.detailSection}>
+              <div className={styles.sectionTitle}>Contact</div>
+              <div>{selectedVendor.contact_person || '—'}</div>
+              <div>{selectedVendor.email || '—'}</div>
+              <div>{selectedVendor.phone || '—'}</div>
+              <div>{selectedVendor.address || '—'}</div>
+            </div>
+
+            <div className={styles.detailSection}>
+              <div className={styles.sectionTitle}>Price List</div>
+
+              {isLoadingVp && <div className={styles.muted}>Loading...</div>}
+
+              {!isLoadingVp && vendorProducts.length === 0 && (
+                <div className={styles.muted}>No products linked yet. Add one below.</div>
+              )}
+
+              {!isLoadingVp &&
+                vendorProducts.map((vp) => (
+                  <div key={vp.id} className={styles.vpRow}>
+                    <div>
+                      <strong>{vp.product_name}</strong>
+                      {vp.is_preferred && (
+                        <span className={styles.preferredTag}>
+                          <Star size={11} /> Preferred
+                        </span>
+                      )}
+                      <div className={styles.muted}>
+                        PKR {vp.supply_price} · {vp.lead_time_days} day lead time
+                      </div>
+                    </div>
+                    <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+
+              <form onSubmit={handleAddVendorProduct} className={styles.vpForm}>
+                <select
+                  className={styles.formInput}
+                  value={vpForm.product}
+                  onChange={(e) => setVpForm((prev) => ({ ...prev, product: e.target.value }))}
+                >
+                  <option value="">Select a product...</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={styles.formInput}
+                  type="number"
+                  step="0.01"
+                  placeholder="Supply price (PKR)"
+                  value={vpForm.supply_price}
+                  onChange={(e) => setVpForm((prev) => ({ ...prev, supply_price: e.target.value }))}
+                />
+                <input
+                  className={styles.formInput}
+                  type="number"
+                  placeholder="Lead time (days)"
+                  value={vpForm.lead_time_days}
+                  onChange={(e) => setVpForm((prev) => ({ ...prev, lead_time_days: e.target.value }))}
+                />
+                <label className={styles.checkboxLabel}>
+                  <input
+                    type="checkbox"
+                    checked={vpForm.is_preferred}
+                    onChange={(e) => setVpForm((prev) => ({ ...prev, is_preferred: e.target.checked }))}
+                  />
+                  Preferred supplier for this product
+                </label>
+                <button type="submit" className={styles.submitButton} disabled={isSavingVp}>
+                  {isSavingVp ? 'Adding...' : 'Add to Price List'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </Drawer>
+
+      <ConfirmDialog
+        isOpen={!!pendingDelete}
+        title="Delete Vendor"
+        message={`Are you sure you want to delete "${pendingDelete?.name}"? This can't be undone.`}
+        confirmLabel="Delete"
+        danger
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+    </div>
+  );
+}
