@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Package,
   Truck,
+  ClipboardList,  
   ShoppingBag,
   Receipt,
   Users,
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ownerOnly: false },
   { to: '/inventory', label: 'Inventory', icon: Package, ownerOnly: false },
   { to: '/vendors', label: 'Vendors', icon: Truck, ownerOnly: false },
+  { to: '/purchase-orders', label: 'Purchase Orders', icon: ClipboardList, ownerOnly: false },  // 👈 add this
   { to: '/orders', label: 'Orders', icon: ShoppingBag, ownerOnly: false },
   { to: '/expenses', label: 'Expenses', icon: Receipt, ownerOnly: false },
   { to: '/employees', label: 'Employees', icon: Users, ownerOnly: true },

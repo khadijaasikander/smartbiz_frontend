@@ -42,3 +42,8 @@ body {
   background-color: var(--color-bg-page);
   color: var(--color-body);
 }
+
+.required-mark {
+  color: var(--color-danger);
+  margin-left: 2px;
+}

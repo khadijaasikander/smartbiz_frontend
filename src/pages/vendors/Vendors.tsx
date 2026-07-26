@@ -292,52 +292,64 @@ export default function Vendors() {
         title={editingVendor ? 'Edit Vendor' : 'Add Vendor'}
       >
         <form onSubmit={handleSubmit}>
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Vendor Name</label>
-            <input
-              className={styles.formInput}
-              value={form.name}
-              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-              placeholder="Karachi Coffee Traders"
-            />
-          </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Vendor Name<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.name}
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Karachi Coffee Traders"
+            required
+          />
+        </div>
 
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Contact Person</label>
-            <input
-              className={styles.formInput}
-              value={form.contact_person}
-              onChange={(e) => setForm((prev) => ({ ...prev, contact_person: e.target.value }))}
-            />
-          </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Contact Person<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.contact_person}
+            onChange={(e) => setForm((prev) => ({ ...prev, contact_person: e.target.value }))}
+            required
+          />
+        </div>
 
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Email</label>
-            <input
-              className={styles.formInput}
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            />
-          </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Email</label>
+          <input
+            className={styles.formInput}
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+          />
+        </div>
 
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Phone</label>
-            <input
-              className={styles.formInput}
-              value={form.phone}
-              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-            />
-          </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Phone<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.phone}
+            onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+            required
+          />
+        </div>
 
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>Address</label>
-            <input
-              className={styles.formInput}
-              value={form.address}
-              onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
-            />
-          </div>
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>
+            Address<span className="required-mark">*</span>
+          </label>
+          <input
+            className={styles.formInput}
+            value={form.address}
+            onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
+            required
+          />
+        </div>
 
           {formError && <div className={styles.errorText}>{formError}</div>}
 

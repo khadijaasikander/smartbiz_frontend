@@ -4,6 +4,8 @@ import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
 import Vendors from './pages/vendors/Vendors';
+import PurchaseOrders from './pages/purchase-orders/PurchaseOrders';
+
 
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
@@ -52,6 +54,15 @@ function App() {
             </AppShell>
           }
         />
+        <Route
+          path="/purchase-orders"
+          element={
+            <AppShell>
+              <PurchaseOrders />
+            </AppShell>
+          }
+        />
+        
         <Route
           path="/expenses"
           element={

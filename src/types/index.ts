@@ -116,7 +116,7 @@ export interface PurchaseOrder {
 
 // ===== Orders (Week 6) =====
 
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'fulfilled' | 'cancelled';
+export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
 
 export interface Order {
   id: string;
