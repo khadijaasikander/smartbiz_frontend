@@ -63,33 +63,55 @@ export interface Product {
 
 // ===== Vendors (Week 6) =====
 
+// ===== Vendors (Week 6) =====
+
 export interface Vendor {
-  id: string;
+  id: number;
   name: string;
   contact_person: string;
   email: string;
   phone: string;
   address: string;
-  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface VendorProduct {
-  id: string;
-  vendor: string;
-  product: string;
-  supply_price: number;
+  id: number;
+  vendor: number;
+  vendor_name: string;
+  product: number;
+  product_name: string;
+  supply_price: string;
   lead_time_days: number;
   is_preferred: boolean;
 }
 
 export type PurchaseOrderStatus = 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled';
 
+export interface PurchaseOrderItem {
+  id: number;
+  product: number;
+  product_name: string;
+  quantity: number;
+  unit_cost: string;
+  subtotal: string;
+}
+
 export interface PurchaseOrder {
-  id: string;
-  vendor: string;
+  id: number;
   po_number: string;
+  vendor: number;
+  vendor_name: string;
   status: PurchaseOrderStatus;
-  total_computed: number;
+  total_computed: string;
+  expected_delivery_date: string | null;
+  notes: string;
+  items: PurchaseOrderItem[];
+  created_at: string;
+  updated_at: string;
+  sent_at: string | null;
+  received_at: string | null;
 }
 
 // ===== Orders (Week 6) =====

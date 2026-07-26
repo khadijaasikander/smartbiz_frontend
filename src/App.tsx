@@ -3,10 +3,8 @@ import { AppShell } from './components/layout/AppShell';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
+import Vendors from './pages/vendors/Vendors';
 
-// Placeholder pages — real versions come in later prompts
-// (Dashboard, Inventory, Orders, etc.). These just prove routing
-// and the app shell work correctly.
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
 }
@@ -42,7 +40,7 @@ function App() {
           path="/vendors"
           element={
             <AppShell>
-              <PlaceholderPage name="Vendors" />
+              <Vendors />
             </AppShell>
           }
         />
