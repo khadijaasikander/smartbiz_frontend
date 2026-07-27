@@ -90,7 +90,9 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} noValidate>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="identifier">Email or Username</label>
+              <label className={styles.label} htmlFor="identifier">
+                Email or Username<span className="required-mark">*</span>
+              </label>
               <input
                 id="identifier"
                 className={`${styles.input} ${fieldErrors.identifier ? styles.inputError : ''}`}
@@ -108,7 +110,9 @@ export default function Login() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="password">Password</label>
+              <label className={styles.label} htmlFor="password">
+                Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="password"
                 className={`${styles.input} ${fieldErrors.password ? styles.inputError : ''}`}

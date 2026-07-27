@@ -218,7 +218,9 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} noValidate>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="businessName">Business Name</label>
+              <label className={styles.label} htmlFor="businessName">
+                Business Name<span className="required-mark">*</span>
+              </label>
               <input
                 id="businessName"
                 className={`${styles.input} ${fieldErrors.businessName ? styles.inputError : ''}`}
@@ -234,7 +236,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="name">Full Name</label>
+              <label className={styles.label} htmlFor="name">
+                Full Name<span className="required-mark">*</span>
+              </label>
               <input
                 id="name"
                 className={`${styles.input} ${fieldErrors.name ? styles.inputError : ''}`}
@@ -248,7 +252,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="email">Email</label>
+              <label className={styles.label} htmlFor="email">
+                Email<span className="required-mark">*</span>
+              </label>
               <input
                 id="email"
                 className={`${styles.input} ${fieldErrors.email ? styles.inputError : ''}`}
@@ -262,7 +268,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="password">Password</label>
+              <label className={styles.label} htmlFor="password">
+                Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="password"
                 className={`${styles.input} ${fieldErrors.password ? styles.inputError : ''}`}
@@ -285,7 +293,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="confirmPassword">Confirm Password</label>
+              <label className={styles.label} htmlFor="confirmPassword">
+                Confirm Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="confirmPassword"
                 className={`${styles.input} ${fieldErrors.confirmPassword ? styles.inputError : ''}`}

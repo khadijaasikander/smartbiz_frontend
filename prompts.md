@@ -94,3 +94,11 @@ clickable, navigating to /dashboard.
 Tablet view (768-1024px) now has a working collapse/expand toggle
 instead of being stuck icon-only with no way back. Logo click-to-home
 works from any page, including closing the mobile overlay on click.
+
+## 2026-07-27 — Required field asterisks (Login, Register)
+
+**Prompt:** Add visual required-field indicators (asterisks) to Login and Register pages, matching the pattern already applied to Vendors and Purchase Orders.
+
+**Result:** Every field on Login (Email/Username, Password) and Register (Business Name, Full Name, Email, Password, Confirm Password) now shows a red asterisk next to its label using the shared .required-mark CSS class. No native `required` attribute added since both forms use noValidate and already have their own real-time JS validation.
+
+**Changes made:** Updated labels in Login.tsx and Register.tsx.
