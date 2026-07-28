@@ -27,7 +27,6 @@ export default function VerifyOTP() {
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-  // Countdown timer — ticks every second, stops at 0.
   useEffect(() => {
     if (secondsLeft <= 0) return;
     const interval = setInterval(() => {
@@ -37,24 +36,21 @@ export default function VerifyOTP() {
   }, [secondsLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isExpired = secondsLeft <= 0;
-  const isUrgent = secondsLeft > 0 && secondsLeft <= 120; // under 2 minutes
+  const isUrgent = secondsLeft > 0 && secondsLeft <= 120;
 
   function handleDigitChange(index: number, value: string) {
-    // Only allow a single digit per box
     const digit = value.replace(/\D/g, '').slice(-1);
     const newDigits = [...digits];
     newDigits[index] = digit;
     setDigits(newDigits);
     setApiError(null);
 
-    // Auto-advance to the next box
     if (digit && index < OTP_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
     }
   }
 
   function handleKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>) {
-    // Backspace on an empty box moves focus back to the previous one
     if (e.key === 'Backspace' && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -71,8 +67,6 @@ export default function VerifyOTP() {
     }
     setDigits(newDigits);
 
-    // Focus the box right after the last pasted digit (or the last
-    // box if the whole code was pasted)
     const nextIndex = Math.min(pasted.length, OTP_LENGTH - 1);
     inputRefs.current[nextIndex]?.focus();
   }
@@ -87,15 +81,21 @@ export default function VerifyOTP() {
     setApiError(null);
     setIsVerifying(true);
     try {
-      const { data } = await api.post('/auth/verify-otp/', { email, otp_code: otpCode });
+      // Sent as camelCase — the request interceptor converts this to
+      // otp_code before it reaches DRF.
+      const { data } = await api.post('/auth/verify-otp/', { email, otpCode });
+      // access/refresh are already single words, unaffected by case
+      // conversion either way.
       localStorage.setItem('access_token', data.access);
       localStorage.setItem('refresh_token', data.refresh);
       navigate('/dashboard');
     } catch (err) {
-      const axiosErr = err as AxiosError<{ otp_code?: string[]; email?: string[]; detail?: string }>;
+      // Error body is camelCased by the response interceptor —
+      // otp_code becomes otpCode here.
+      const axiosErr = err as AxiosError<{ otpCode?: string[]; email?: string[]; detail?: string }>;
       const data = axiosErr.response?.data;
-      if (data?.otp_code) {
-        setApiError(data.otp_code[0]);
+      if (data?.otpCode) {
+        setApiError(data.otpCode[0]);
       } else if (data?.email) {
         setApiError(data.email[0]);
       } else {

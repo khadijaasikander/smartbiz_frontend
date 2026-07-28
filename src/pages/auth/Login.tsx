@@ -37,25 +37,29 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      // login() lives in AuthContext — it calls POST /auth/login/,
-      // stores tokens, and updates global user/business state, so
-      // every other part of the app immediately knows we're logged in.
       await login(identifier, password);
       navigate('/dashboard');
     } catch (err) {
-      const axiosErr = err as AxiosError<{ detail?: string; non_field_errors?: string[] }>;
-      const status = axiosErr.response?.status;
+      // Response bodies are camelCased by the api.ts interceptor — even
+      // error bodies, per the same transform. code/detail are already
+      // single words so they're unaffected; non_field_errors becomes
+      // nonFieldErrors.
+      const axiosErr = err as AxiosError<{
+        code?: string;
+        detail?: string;
+        nonFieldErrors?: string[];
+      }>;
       const data = axiosErr.response?.data;
 
-      if (status === 401 && data?.detail === 'Please verify your email first') {
-        // Special case: give them a direct path to finish verifying,
-        // since typing the wrong page manually would be frustrating.
+      // Branch on the machine-readable code, not exact wording — a
+      // future copy change to detail can no longer silently break this.
+      if (data?.code === 'email_not_verified') {
         setUnverifiedEmail(identifier.includes('@') ? identifier : null);
-        setApiError(data.detail);
+        setApiError(data.detail ?? 'Please verify your email first');
       } else if (data?.detail) {
         setApiError(data.detail);
-      } else if (data?.non_field_errors) {
-        setApiError(data.non_field_errors[0]);
+      } else if (data?.nonFieldErrors) {
+        setApiError(data.nonFieldErrors[0]);
       } else {
         setApiError('Could not reach the server. Please check your connection.');
       }
@@ -90,7 +94,9 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} noValidate>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="identifier">Email or Username</label>
+              <label className={styles.label} htmlFor="identifier">
+                Email or Username<span className="required-mark">*</span>
+              </label>
               <input
                 id="identifier"
                 className={`${styles.input} ${fieldErrors.identifier ? styles.inputError : ''}`}
@@ -108,7 +114,9 @@ export default function Login() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="password">Password</label>
+              <label className={styles.label} htmlFor="password">
+                Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="password"
                 className={`${styles.input} ${fieldErrors.password ? styles.inputError : ''}`}

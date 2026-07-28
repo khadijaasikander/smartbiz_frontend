@@ -20,8 +20,6 @@ interface FieldErrors {
   confirmPassword?: string;
 }
 
-// Very simple strength heuristic — length + character variety.
-// Not cryptographic, just a visual nudge for the user.
 function getPasswordStrength(password: string): { score: number; label: string; color: string } {
   let score = 0;
   if (password.length >= 8) score++;
@@ -50,9 +48,6 @@ export default function Register() {
 
   const strength = getPasswordStrength(formData.password);
 
-  // Validates a single field — called onBlur for most fields, and on
-  // every keystroke for password/confirmPassword (real-time feedback
-  // matters most for those two).
   function validateField(field: keyof FormData, data: FormData = formData) {
     setFieldErrors((prev) => {
       const next = { ...prev };
@@ -95,14 +90,9 @@ export default function Register() {
     const updated = { ...formData, [field]: value };
     setFormData(updated);
 
-    // Live validation for password fields — the highest-value spot
-    // for instant feedback (mismatch, strength).
     if (field === 'password' || field === 'confirmPassword') {
       validateField(field, updated);
     } else {
-      // For other fields, just clear the error as they type — full
-      // validation runs onBlur so we're not yelling "required" after
-      // the very first keystroke.
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   }
@@ -144,21 +134,26 @@ export default function Register() {
 
     setIsLoading(true);
     try {
+      // Send camelCase — the request interceptor in api.ts converts
+      // this to snake_case before it hits the wire, so DRF still sees
+      // business_name, name, email, password as before.
       await api.post('/auth/register/', {
-        business_name: formData.businessName,
+        businessName: formData.businessName,
         name: formData.name,
         email: formData.email,
         password: formData.password,
       });
       navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}`);
     } catch (err) {
+      // Error response bodies are camelCased too, by the same
+      // interceptor — business_name becomes businessName here.
       const axiosErr = err as AxiosError<Record<string, string[]>>;
       const data = axiosErr.response?.data;
 
       if (data && typeof data === 'object') {
         const newFieldErrors: FieldErrors = {};
         if (data.email) newFieldErrors.email = data.email[0];
-        if (data.business_name) newFieldErrors.businessName = data.business_name[0];
+        if (data.businessName) newFieldErrors.businessName = data.businessName[0];
         if (data.name) newFieldErrors.name = data.name[0];
         if (data.password) newFieldErrors.password = data.password[0];
 
@@ -218,7 +213,9 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} noValidate>
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="businessName">Business Name</label>
+              <label className={styles.label} htmlFor="businessName">
+                Business Name<span className="required-mark">*</span>
+              </label>
               <input
                 id="businessName"
                 className={`${styles.input} ${fieldErrors.businessName ? styles.inputError : ''}`}
@@ -234,7 +231,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="name">Full Name</label>
+              <label className={styles.label} htmlFor="name">
+                Full Name<span className="required-mark">*</span>
+              </label>
               <input
                 id="name"
                 className={`${styles.input} ${fieldErrors.name ? styles.inputError : ''}`}
@@ -248,7 +247,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="email">Email</label>
+              <label className={styles.label} htmlFor="email">
+                Email<span className="required-mark">*</span>
+              </label>
               <input
                 id="email"
                 className={`${styles.input} ${fieldErrors.email ? styles.inputError : ''}`}
@@ -262,7 +263,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="password">Password</label>
+              <label className={styles.label} htmlFor="password">
+                Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="password"
                 className={`${styles.input} ${fieldErrors.password ? styles.inputError : ''}`}
@@ -285,7 +288,9 @@ export default function Register() {
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label} htmlFor="confirmPassword">Confirm Password</label>
+              <label className={styles.label} htmlFor="confirmPassword">
+                Confirm Password<span className="required-mark">*</span>
+              </label>
               <input
                 id="confirmPassword"
                 className={`${styles.input} ${fieldErrors.confirmPassword ? styles.inputError : ''}`}

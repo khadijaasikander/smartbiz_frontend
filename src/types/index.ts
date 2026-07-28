@@ -19,10 +19,10 @@ export interface User {
   id: number;
   email: string;
   username: string | null;
-  first_name: string;
-  last_name: string;
+  firstName: string;
+  lastName: string;
   role: UserRole;
-  is_verified: boolean;
+  isVerified: boolean;
 }
 
 export interface AuthResponse {
@@ -40,11 +40,11 @@ export type SubscriptionStatus = 'active' | 'past_due' | 'canceled' | 'trialing'
 export interface Subscription {
   id: number;
   business: number;
-  stripe_customer_id: string;
-  stripe_subscription_id: string;
+  stripeCustomerId: string;
+  stripeSubscriptionId: string;
   plan: PlanTier;
   status: SubscriptionStatus;
-  current_period_end: string | null;
+  currentPeriodEnd: string | null;
 }
 
 // ===== Inventory =====
@@ -53,7 +53,7 @@ export interface Category {
   id: number;
   name: string;
   business: number | null;
-  is_global: boolean;
+  isGlobal: boolean;
 }
 
 export type StockStatus = 'out_of_stock' | 'low_stock' | 'in_stock';
@@ -63,13 +63,13 @@ export interface Product {
   name: string;
   sku: string;
   category: number;
-  category_name?: string;
-  cost_price: number;
-  sell_price: number;
-  current_stock_cached: number;
-  reorder_threshold: number;
-  is_active: boolean;
-  stock_status: StockStatus;
+  categoryName?: string;
+  costPrice: string;
+  sellPrice: string;
+  currentStockCached: number;
+  reorderThreshold: number;
+  isActive: boolean;
+  stockStatus: StockStatus;
   business: number;
 }
 
@@ -78,75 +78,103 @@ export type StockMovementReason = 'sale' | 'purchase' | 'manual_adjustment' | 'i
 export interface StockMovement {
   id: number;
   product: number;
-  product_name?: string;
+  productName?: string;
   delta: number;
   reason: StockMovementReason;
   note: string;
-  created_at: string;
+  createdAt: string;
 }
 
-// ===== Vendors (Week 6) =====
+// ===== Vendors + Purchase Orders =====
 
 export interface Vendor {
   id: number;
   name: string;
-  contact_person: string;
+  contactPerson: string;
   email: string;
   phone: string;
   address: string;
-  is_active: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface VendorProduct {
   id: number;
   vendor: number;
+  vendorName: string;
   product: number;
-  supply_price: number;
-  lead_time_days: number;
-  is_preferred: boolean;
+  productName: string;
+  supplyPrice: string;
+  leadTimeDays: number;
+  isPreferred: boolean;
 }
 
 export type PurchaseOrderStatus = 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled';
 
+export interface PurchaseOrderItem {
+  id: number;
+  product: number;
+  productName: string;
+  quantity: number;
+  unitCost: string;
+  subtotal: string;
+}
+
 export interface PurchaseOrder {
   id: number;
+  poNumber: string;
   vendor: number;
-  po_number: string;
+  vendorName: string;
   status: PurchaseOrderStatus;
-  total_computed: number;
+  totalComputed: string;
+  expectedDeliveryDate: string | null;
+  notes: string;
+  items: PurchaseOrderItem[];
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string | null;
+  receivedAt: string | null;
 }
 
-// ===== Orders (Week 6) =====
+// ===== Orders =====
 
 export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
-
-export interface Order {
-  id: number;
-  order_number: string;
-  status: OrderStatus;
-  customer_name: string;
-  customer_email: string;
-  total_computed: number;
-  created_at: string;
-}
 
 export interface OrderItem {
   id: number;
   order: number;
   product: number;
+  productName?: string;
   quantity: number;
-  unit_price: number;
-  cost_price_at_sale: number;
+  unitPrice: number;
+  costPriceAtSale: number;
+  subtotal?: number;
 }
 
-// ===== Expenses & Employees (Week 6) =====
+export interface Order {
+  id: number;
+  orderNumber: string;
+  status: OrderStatus;
+  customerName: string;
+  customerEmail: string;
+  totalComputed: number;
+  items: OrderItem[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// ===== Expenses & Employees =====
 
 export interface Expense {
   id: number;
-  amount: number;
+  amount: string;
   category: string;
+  categoryDisplay: string;
   description: string;
-  incurred_at: string;
+  incurredAt: string;
+  isAiCategorized: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export type SalaryFrequency = 'monthly' | 'weekly' | 'biweekly';
@@ -155,13 +183,13 @@ export interface Employee {
   id: number;
   name: string;
   email: string;
-  role_title: string;
+  roleTitle: string;
   department: string;
   salary: number;
-  salary_frequency: SalaryFrequency;
-  next_salary_due: string;
-  joined_at: string;
-  is_active: boolean;
+  salaryFrequency: SalaryFrequency;
+  nextSalaryDue: string;
+  joinedAt: string;
+  isActive: boolean;
 }
 
 // ===== AI Agent (Week 7) =====
@@ -169,9 +197,13 @@ export interface Employee {
 export interface InsightReport {
   id: number;
   business: number;
-  trigger_query: string;
+  triggerQuery: string;
   content: string;
-  model_used: string;
-  tool_calls_log: Record<string, unknown>[];
-  created_at: string;
+  modelUsed: string;
+  // Stays as an array of raw records deliberately — this is one of the
+  // OPAQUE_PATHS in api.ts. The key itself becomes toolCallsLog, but
+  // the objects INSIDE the array are runtime LLM tool-call data, not
+  // field names, so their internal keys are never camelCased.
+  toolCallsLog: Record<string, unknown>[];
+  createdAt: string;
 }
