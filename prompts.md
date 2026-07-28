@@ -94,3 +94,9 @@ clickable, navigating to /dashboard.
 Tablet view (768-1024px) now has a working collapse/expand toggle
 instead of being stuck icon-only with no way back. Logo click-to-home
 works from any page, including closing the mobile overlay on click.
+
+## 2026-07-28 — Login.tsx: match backend's new 403/code response
+
+**Prompt:** Backend's LoginView now returns 403 with {code: "email_not_verified", detail: "..."} instead of 401 with just {detail}, per Nasim's PR review (branching on exact detail text was fragile — a future wording change would silently break the unverified-account flow).
+
+**Result:** Login.tsx now checks data?.code === 'email_not_verified' instead of status === 401 && detail === exact string. Verified unverified-login flow still shows the "Verify now" link correctly.
