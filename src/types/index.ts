@@ -143,10 +143,14 @@ export interface OrderItem {
 
 export interface Expense {
   id: number;
-  amount: number;
+  amount: string;
   category: string;
+  category_display: string;
   description: string;
   incurred_at: string;
+  is_ai_categorized: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export type SalaryFrequency = 'monthly' | 'weekly' | 'biweekly';
