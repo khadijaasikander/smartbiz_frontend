@@ -18,7 +18,7 @@ function extractList<T>(data: unknown): T[] {
 
 interface VendorFormState {
   name: string;
-  contact_person: string;
+  contactPerson: string;
   email: string;
   phone: string;
   address: string;
@@ -26,7 +26,7 @@ interface VendorFormState {
 
 const EMPTY_VENDOR_FORM: VendorFormState = {
   name: '',
-  contact_person: '',
+  contactPerson: '',
   email: '',
   phone: '',
   address: '',
@@ -34,16 +34,16 @@ const EMPTY_VENDOR_FORM: VendorFormState = {
 
 interface VpFormState {
   product: string;
-  supply_price: string;
-  lead_time_days: string;
-  is_preferred: boolean;
+  supplyPrice: string;
+  leadTimeDays: string;
+  isPreferred: boolean;
 }
 
 const EMPTY_VP_FORM: VpFormState = {
   product: '',
-  supply_price: '',
-  lead_time_days: '7',
-  is_preferred: false,
+  supplyPrice: '',
+  leadTimeDays: '7',
+  isPreferred: false,
 };
 
 export default function Vendors() {
@@ -54,21 +54,18 @@ export default function Vendors() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Add/Edit vendor drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [form, setForm] = useState<VendorFormState>(EMPTY_VENDOR_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Vendor detail drawer (contact + price list)
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [vendorProducts, setVendorProducts] = useState<VendorProduct[]>([]);
   const [isLoadingVp, setIsLoadingVp] = useState(false);
   const [vpForm, setVpForm] = useState<VpFormState>(EMPTY_VP_FORM);
   const [isSavingVp, setIsSavingVp] = useState(false);
 
-  // Delete confirmation
   const [pendingDelete, setPendingDelete] = useState<Vendor | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -104,7 +101,7 @@ export default function Vendors() {
     setEditingVendor(vendor);
     setForm({
       name: vendor.name,
-      contact_person: vendor.contact_person,
+      contactPerson: vendor.contactPerson,
       email: vendor.email,
       phone: vendor.phone,
       address: vendor.address,
@@ -124,6 +121,8 @@ export default function Vendors() {
 
     setIsSaving(true);
     try {
+      // form is already camelCase — request interceptor converts to
+      // snake_case before hitting the wire.
       if (editingVendor) {
         const { data } = await api.patch(`/vendors/${editingVendor.id}/`, form);
         setVendors((prev) => prev.map((v) => (v.id === data.id ? data : v)));
@@ -166,7 +165,7 @@ export default function Vendors() {
     e.preventDefault();
     if (!selectedVendor) return;
 
-    if (!vpForm.product || !vpForm.supply_price) {
+    if (!vpForm.product || !vpForm.supplyPrice) {
       showToast('Select a product and enter a supply price.', 'error');
       return;
     }
@@ -176,14 +175,14 @@ export default function Vendors() {
       const { data } = await api.post('/vendor-products/', {
         vendor: selectedVendor.id,
         product: Number(vpForm.product),
-        supply_price: vpForm.supply_price,
-        lead_time_days: Number(vpForm.lead_time_days) || 7,
-        is_preferred: vpForm.is_preferred,
+        supplyPrice: vpForm.supplyPrice,
+        leadTimeDays: Number(vpForm.leadTimeDays) || 7,
+        isPreferred: vpForm.isPreferred,
       });
       setVendorProducts((prev) => [...prev, data]);
       setVpForm(EMPTY_VP_FORM);
       showToast('Added to price list.');
-      setSelectedVendor(null); 
+      setSelectedVendor(null);
     } catch (err) {
       const axiosErr = err as AxiosError<Record<string, string[]>>;
       const firstError = axiosErr.response?.data
@@ -267,7 +266,7 @@ export default function Vendors() {
                 </div>
               </div>
 
-              {vendor.contact_person && <div className={styles.contactPerson}>{vendor.contact_person}</div>}
+              {vendor.contactPerson && <div className={styles.contactPerson}>{vendor.contactPerson}</div>}
 
               <div className={styles.metaColumn}>
                 {vendor.email && (
@@ -285,7 +284,6 @@ export default function Vendors() {
         </div>
       )}
 
-      {/* Add/Edit Vendor Drawer */}
       <Drawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -293,21 +291,27 @@ export default function Vendors() {
       >
         <form onSubmit={handleSubmit}>
           <div className={styles.formField}>
-            <label className={styles.formLabel}>Vendor Name</label>
+            <label className={styles.formLabel}>
+              Vendor Name<span className="required-mark">*</span>
+            </label>
             <input
               className={styles.formInput}
               value={form.name}
               onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Karachi Coffee Traders"
+              required
             />
           </div>
 
           <div className={styles.formField}>
-            <label className={styles.formLabel}>Contact Person</label>
+            <label className={styles.formLabel}>
+              Contact Person<span className="required-mark">*</span>
+            </label>
             <input
               className={styles.formInput}
-              value={form.contact_person}
-              onChange={(e) => setForm((prev) => ({ ...prev, contact_person: e.target.value }))}
+              value={form.contactPerson}
+              onChange={(e) => setForm((prev) => ({ ...prev, contactPerson: e.target.value }))}
+              required
             />
           </div>
 
@@ -322,20 +326,26 @@ export default function Vendors() {
           </div>
 
           <div className={styles.formField}>
-            <label className={styles.formLabel}>Phone</label>
+            <label className={styles.formLabel}>
+              Phone<span className="required-mark">*</span>
+            </label>
             <input
               className={styles.formInput}
               value={form.phone}
               onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+              required
             />
           </div>
 
           <div className={styles.formField}>
-            <label className={styles.formLabel}>Address</label>
+            <label className={styles.formLabel}>
+              Address<span className="required-mark">*</span>
+            </label>
             <input
               className={styles.formInput}
               value={form.address}
               onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
+              required
             />
           </div>
 
@@ -347,7 +357,6 @@ export default function Vendors() {
         </form>
       </Drawer>
 
-      {/* Vendor Detail Drawer — contact + price list */}
       <Drawer
         isOpen={!!selectedVendor}
         onClose={() => setSelectedVendor(null)}
@@ -357,7 +366,7 @@ export default function Vendors() {
           <div>
             <div className={styles.detailSection}>
               <div className={styles.sectionTitle}>Contact</div>
-              <div>{selectedVendor.contact_person || '—'}</div>
+              <div>{selectedVendor.contactPerson || '—'}</div>
               <div>{selectedVendor.email || '—'}</div>
               <div>{selectedVendor.phone || '—'}</div>
               <div>{selectedVendor.address || '—'}</div>
@@ -376,14 +385,14 @@ export default function Vendors() {
                 vendorProducts.map((vp) => (
                   <div key={vp.id} className={styles.vpRow}>
                     <div>
-                      <strong>{vp.product_name}</strong>
-                      {vp.is_preferred && (
+                      <strong>{vp.productName}</strong>
+                      {vp.isPreferred && (
                         <span className={styles.preferredTag}>
                           <Star size={11} /> Preferred
                         </span>
                       )}
                       <div className={styles.muted}>
-                        PKR {vp.supply_price} · {vp.lead_time_days} day lead time
+                        PKR {vp.supplyPrice} · {vp.leadTimeDays} day lead time
                       </div>
                     </div>
                     <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
@@ -410,21 +419,21 @@ export default function Vendors() {
                   type="number"
                   step="0.01"
                   placeholder="Supply price (PKR)"
-                  value={vpForm.supply_price}
-                  onChange={(e) => setVpForm((prev) => ({ ...prev, supply_price: e.target.value }))}
+                  value={vpForm.supplyPrice}
+                  onChange={(e) => setVpForm((prev) => ({ ...prev, supplyPrice: e.target.value }))}
                 />
                 <input
                   className={styles.formInput}
                   type="number"
                   placeholder="Lead time (days)"
-                  value={vpForm.lead_time_days}
-                  onChange={(e) => setVpForm((prev) => ({ ...prev, lead_time_days: e.target.value }))}
+                  value={vpForm.leadTimeDays}
+                  onChange={(e) => setVpForm((prev) => ({ ...prev, leadTimeDays: e.target.value }))}
                 />
                 <label className={styles.checkboxLabel}>
                   <input
                     type="checkbox"
-                    checked={vpForm.is_preferred}
-                    onChange={(e) => setVpForm((prev) => ({ ...prev, is_preferred: e.target.checked }))}
+                    checked={vpForm.isPreferred}
+                    onChange={(e) => setVpForm((prev) => ({ ...prev, isPreferred: e.target.checked }))}
                   />
                   Preferred supplier for this product
                 </label>

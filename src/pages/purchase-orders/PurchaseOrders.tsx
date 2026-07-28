@@ -41,10 +41,6 @@ const STATUS_LABEL: Record<PurchaseOrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-// Unlike Orders (one PATCH with a status field), each PO transition is
-// its own backend action — send() emails the vendor, receive() writes
-// StockMovement entries. This maps current status to the single action
-// available next, and the endpoint slug it calls.
 const NEXT_ACTION: Record<PurchaseOrderStatus, { label: string; endpoint: string } | null> = {
   draft: { label: 'Send to Vendor', endpoint: 'send' },
   sent: { label: 'Confirm Order', endpoint: 'confirm' },
@@ -68,7 +64,6 @@ export default function PurchaseOrders() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // New PO drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [vendorId, setVendorId] = useState('');
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('');
@@ -77,11 +72,9 @@ export default function PurchaseOrders() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Detail drawer
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // Cancel confirmation
   const [poPendingCancel, setPoPendingCancel] = useState<PurchaseOrder | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -129,8 +122,6 @@ export default function PurchaseOrders() {
     setItemRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
-  // Client-side estimate only — the backend computes the authoritative
-  // total_computed from the same quantity/unit_cost values at creation.
   const estimatedTotal = itemRows.reduce((sum, row) => {
     const qty = Number(row.quantity) || 0;
     const cost = Number(row.unitCost) || 0;
@@ -151,7 +142,7 @@ export default function PurchaseOrders() {
       .map((row) => ({
         product: Number(row.productId),
         quantity: Number(row.quantity),
-        unit_cost: row.unitCost,
+        unitCost: row.unitCost,
       }));
 
     if (validItems.length === 0) {
@@ -161,14 +152,16 @@ export default function PurchaseOrders() {
 
     setIsSaving(true);
     try {
+      // Sent as camelCase — request interceptor converts to snake_case
+      // (unit_cost, expected_delivery_date, etc.) before hitting DRF.
       const { data } = await api.post('/purchase-orders/', {
         vendor: Number(vendorId),
-        expected_delivery_date: expectedDeliveryDate || null,
+        expectedDeliveryDate: expectedDeliveryDate || null,
         notes: notes.trim(),
         items: validItems,
       });
       setPurchaseOrders((prev) => [data, ...prev]);
-      showToast(`Purchase order ${data.po_number} created.`);
+      showToast(`Purchase order ${data.poNumber} created.`);
       setDrawerOpen(false);
     } catch (err) {
       const axiosErr = err as AxiosError;
@@ -190,8 +183,6 @@ export default function PurchaseOrders() {
       setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
       showToast(`Purchase order marked as ${STATUS_LABEL[data.status as PurchaseOrderStatus]}.`);
       setSelectedPO(null);
-      // Receiving a PO changes stock — refresh products in the background
-      // so the "New PO" item rows reflect updated stock next time it opens.
       if (endpoint === 'receive') {
         api.get('/inventory/products/').then((res) => setProducts(extractList<Product>(res.data)));
       }
@@ -212,7 +203,7 @@ export default function PurchaseOrders() {
     try {
       const { data } = await api.post(`/purchase-orders/${poPendingCancel.id}/cancel/`);
       setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
-      showToast(`Purchase order ${data.po_number} cancelled.`);
+      showToast(`Purchase order ${data.poNumber} cancelled.`);
       setPoPendingCancel(null);
       setSelectedPO(null);
     } catch {
@@ -262,13 +253,13 @@ export default function PurchaseOrders() {
             <tbody>
               {purchaseOrders.map((po) => (
                 <tr key={po.id}>
-                  <td className={styles.poNumber}>{po.po_number}</td>
-                  <td>{po.vendor_name}</td>
-                  <td>PKR {po.total_computed}</td>
+                  <td className={styles.poNumber}>{po.poNumber}</td>
+                  <td>{po.vendorName}</td>
+                  <td>PKR {po.totalComputed}</td>
                   <td>
                     <Badge variant={STATUS_BADGE_VARIANT[po.status]}>{STATUS_LABEL[po.status]}</Badge>
                   </td>
-                  <td>{new Date(po.created_at).toLocaleDateString()}</td>
+                  <td>{new Date(po.createdAt).toLocaleDateString()}</td>
                   <td>
                     <button className={styles.viewButton} onClick={() => openDetail(po)}>
                       <Eye size={14} /> View
@@ -281,7 +272,6 @@ export default function PurchaseOrders() {
         </div>
       )}
 
-      {/* New Purchase Order Drawer */}
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="New Purchase Order">
         <form onSubmit={handleCreatePO}>
           <div className={styles.formField}>
@@ -390,18 +380,17 @@ export default function PurchaseOrders() {
         </form>
       </Drawer>
 
-      {/* Purchase Order Detail Drawer */}
       <Drawer
         isOpen={!!selectedPO}
         onClose={() => setSelectedPO(null)}
-        title={selectedPO ? `Purchase Order ${selectedPO.po_number}` : ''}
+        title={selectedPO ? `Purchase Order ${selectedPO.poNumber}` : ''}
       >
         {selectedPO && (
           <>
             <div className={styles.detailMeta}>
               <div>
                 <div className={styles.detailField}>Vendor</div>
-                <div className={styles.detailValue}>{selectedPO.vendor_name}</div>
+                <div className={styles.detailValue}>{selectedPO.vendorName}</div>
               </div>
               <Badge variant={STATUS_BADGE_VARIANT[selectedPO.status]}>
                 {STATUS_LABEL[selectedPO.status]}
@@ -424,9 +413,9 @@ export default function PurchaseOrders() {
               <tbody>
                 {selectedPO.items.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.product_name}</td>
+                    <td>{item.productName}</td>
                     <td>{item.quantity}</td>
-                    <td>PKR {item.unit_cost}</td>
+                    <td>PKR {item.unitCost}</td>
                     <td>PKR {item.subtotal}</td>
                   </tr>
                 ))}
@@ -435,7 +424,7 @@ export default function PurchaseOrders() {
 
             <div className={styles.detailTotal}>
               <span>Total</span>
-              <span>PKR {selectedPO.total_computed}</span>
+              <span>PKR {selectedPO.totalComputed}</span>
             </div>
 
             <div className={styles.transitionActions}>
@@ -465,7 +454,7 @@ export default function PurchaseOrders() {
       <ConfirmDialog
         isOpen={!!poPendingCancel}
         title="Cancel Purchase Order"
-        message={`Are you sure you want to cancel ${poPendingCancel?.po_number}? This can't be undone.`}
+        message={`Are you sure you want to cancel ${poPendingCancel?.poNumber}? This can't be undone.`}
         confirmLabel="Cancel Purchase Order"
         danger
         isLoading={isCancelling}

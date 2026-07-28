@@ -3,10 +3,12 @@ import { AppShell } from './components/layout/AppShell';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
+import Inventory from './pages/inventory/Inventory';
+import Orders from './pages/orders/Orders';
+import Vendors from './pages/vendors/Vendors';
+import PurchaseOrders from './pages/purchase-orders/PurchaseOrders';
+import Expenses from './pages/expenses/Expenses';
 
-// Placeholder pages — real versions come in later prompts
-// (Dashboard, Inventory, Orders, etc.). These just prove routing
-// and the app shell work correctly.
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
 }
@@ -15,13 +17,10 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
 
-        {/* Protected routes — each wrapped in AppShell, which handles
-            the auth check AND renders the sidebar/header frame */}
         <Route
           path="/dashboard"
           element={
@@ -34,7 +33,7 @@ function App() {
           path="/inventory"
           element={
             <AppShell>
-              <PlaceholderPage name="Inventory" />
+              <Inventory />
             </AppShell>
           }
         />
@@ -42,7 +41,15 @@ function App() {
           path="/vendors"
           element={
             <AppShell>
-              <PlaceholderPage name="Vendors" />
+              <Vendors />
+            </AppShell>
+          }
+        />
+        <Route
+          path="/purchase-orders"
+          element={
+            <AppShell>
+              <PurchaseOrders />
             </AppShell>
           }
         />
@@ -50,7 +57,7 @@ function App() {
           path="/orders"
           element={
             <AppShell>
-              <PlaceholderPage name="Orders" />
+              <Orders />
             </AppShell>
           }
         />
@@ -58,7 +65,7 @@ function App() {
           path="/expenses"
           element={
             <AppShell>
-              <PlaceholderPage name="Expenses" />
+              <Expenses />
             </AppShell>
           }
         />
@@ -95,7 +102,6 @@ function App() {
           }
         />
 
-        {/* Root redirect + catch-all */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

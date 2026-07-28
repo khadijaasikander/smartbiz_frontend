@@ -10,9 +10,6 @@ import { useToast } from '../../context/ToastContext';
 import type { Category, Product, StockStatus } from '../../types';
 import styles from './Inventory.module.css';
 
-// Helper — DRF may or may not paginate depending on settings; this
-// handles both shapes so the page doesn't silently show only the
-// first page (the exact SpendWise pagination bug this guards against).
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
   if (data && typeof data === 'object' && 'results' in data) {
@@ -37,18 +34,18 @@ interface ProductFormState {
   name: string;
   sku: string;
   category: string;
-  cost_price: string;
-  sell_price: string;
-  reorder_threshold: string;
+  costPrice: string;
+  sellPrice: string;
+  reorderThreshold: string;
 }
 
 const EMPTY_FORM: ProductFormState = {
   name: '',
   sku: '',
   category: '',
-  cost_price: '',
-  sell_price: '',
-  reorder_threshold: '5',
+  costPrice: '',
+  sellPrice: '',
+  reorderThreshold: '5',
 };
 
 export default function Inventory() {
@@ -60,14 +57,12 @@ export default function Inventory() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
-  // Add/Edit Product drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Stock adjustment modal state
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
   const [adjustAmount, setAdjustAmount] = useState('');
   const [adjustDirection, setAdjustDirection] = useState<'add' | 'remove'>('add');
@@ -75,11 +70,9 @@ export default function Inventory() {
   const [adjustError, setAdjustError] = useState<string | null>(null);
   const [isAdjusting, setIsAdjusting] = useState(false);
 
-  // Delete confirmation state
   const [productPendingDelete, setProductPendingDelete] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Add Category drawer state
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [categoryNameInput, setCategoryNameInput] = useState('');
   const [categoryError, setCategoryError] = useState<string | null>(null);
@@ -124,9 +117,9 @@ export default function Inventory() {
       name: product.name,
       sku: product.sku,
       category: String(product.category),
-      cost_price: String(product.cost_price),
-      sell_price: String(product.sell_price),
-      reorder_threshold: String(product.reorder_threshold),
+      costPrice: String(product.costPrice),
+      sellPrice: String(product.sellPrice),
+      reorderThreshold: String(product.reorderThreshold),
     });
     setFormError(null);
     setDrawerOpen(true);
@@ -142,13 +135,15 @@ export default function Inventory() {
     }
 
     setIsSaving(true);
+    // Sent as camelCase — request interceptor converts to snake_case
+    // (cost_price, sell_price, reorder_threshold) before hitting DRF.
     const payload = {
       name: form.name.trim(),
       sku: form.sku.trim(),
       category: Number(form.category),
-      cost_price: form.cost_price || '0',
-      sell_price: form.sell_price || '0',
-      reorder_threshold: Number(form.reorder_threshold) || 0,
+      costPrice: form.costPrice || '0',
+      sellPrice: form.sellPrice || '0',
+      reorderThreshold: Number(form.reorderThreshold) || 0,
     };
 
     try {
@@ -226,10 +221,10 @@ export default function Inventory() {
       });
       setProducts((prev) =>
         prev.map((p) =>
-          p.id === adjustingProduct.id ? { ...p, current_stock_cached: data.new_stock } : p
+          p.id === adjustingProduct.id ? { ...p, currentStockCached: data.newStock } : p
         )
       );
-      showToast(`Stock updated — ${data.new_stock} units now in stock.`);
+      showToast(`Stock updated — ${data.newStock} units now in stock.`);
       setAdjustingProduct(null);
     } catch (err) {
       const axiosErr = err as AxiosError<{ delta?: string[] }>;
@@ -316,19 +311,19 @@ export default function Inventory() {
                   <div className={styles.productName}>{product.name}</div>
                   <div className={styles.sku}>{product.sku}</div>
                 </div>
-                <Badge variant={STOCK_BADGE_VARIANT[product.stock_status]}>
-                  {STOCK_BADGE_LABEL[product.stock_status]}
+                <Badge variant={STOCK_BADGE_VARIANT[product.stockStatus]}>
+                  {STOCK_BADGE_LABEL[product.stockStatus]}
                 </Badge>
               </div>
 
               <div className={styles.priceRow}>
                 <span className={styles.priceLabel}>Cost / Sell</span>
-                <span>PKR {product.cost_price} / {product.sell_price}</span>
+                <span>PKR {product.costPrice} / {product.sellPrice}</span>
               </div>
 
               <div className={styles.stockRow}>
                 <span className={styles.stockCount}>
-                  {product.current_stock_cached} in stock
+                  {product.currentStockCached} in stock
                 </span>
               </div>
 
@@ -351,7 +346,6 @@ export default function Inventory() {
         </div>
       )}
 
-      {/* Add / Edit Product Drawer */}
       <Drawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -401,8 +395,8 @@ export default function Inventory() {
                 className={styles.formInput}
                 type="number"
                 step="0.01"
-                value={form.cost_price}
-                onChange={(e) => setForm((prev) => ({ ...prev, cost_price: e.target.value }))}
+                value={form.costPrice}
+                onChange={(e) => setForm((prev) => ({ ...prev, costPrice: e.target.value }))}
               />
             </div>
             <div className={styles.formField}>
@@ -411,8 +405,8 @@ export default function Inventory() {
                 className={styles.formInput}
                 type="number"
                 step="0.01"
-                value={form.sell_price}
-                onChange={(e) => setForm((prev) => ({ ...prev, sell_price: e.target.value }))}
+                value={form.sellPrice}
+                onChange={(e) => setForm((prev) => ({ ...prev, sellPrice: e.target.value }))}
               />
             </div>
           </div>
@@ -422,8 +416,8 @@ export default function Inventory() {
             <input
               className={styles.formInput}
               type="number"
-              value={form.reorder_threshold}
-              onChange={(e) => setForm((prev) => ({ ...prev, reorder_threshold: e.target.value }))}
+              value={form.reorderThreshold}
+              onChange={(e) => setForm((prev) => ({ ...prev, reorderThreshold: e.target.value }))}
             />
           </div>
 
@@ -435,7 +429,6 @@ export default function Inventory() {
         </form>
       </Drawer>
 
-      {/* Add Category Drawer */}
       <Drawer
         isOpen={categoryDrawerOpen}
         onClose={() => setCategoryDrawerOpen(false)}
@@ -461,7 +454,6 @@ export default function Inventory() {
         </form>
       </Drawer>
 
-      {/* Stock Adjustment Modal */}
       <Modal
         isOpen={!!adjustingProduct}
         onClose={() => setAdjustingProduct(null)}
@@ -516,7 +508,6 @@ export default function Inventory() {
         </form>
       </Modal>
 
-      {/* Delete Confirmation */}
       <ConfirmDialog
         isOpen={!!productPendingDelete}
         title="Delete Product"

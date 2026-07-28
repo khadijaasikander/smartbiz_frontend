@@ -41,8 +41,6 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-// The forward path an order takes — used to render the "Mark as X"
-// button. null means it's a terminal state (nothing comes after).
 const NEXT_STATUS: Record<OrderStatus, OrderStatus | null> = {
   pending: 'confirmed',
   confirmed: 'processing',
@@ -64,7 +62,6 @@ export default function Orders() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // New Order drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -72,11 +69,9 @@ export default function Orders() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Detail drawer
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Cancel confirmation
   const [orderPendingCancel, setOrderPendingCancel] = useState<Order | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -121,14 +116,13 @@ export default function Orders() {
     setItemRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
-  // Client-side estimate only — the backend computes the authoritative
-  // total using the real sell_price at the moment of creation. This is
-  // just for the person creating the order to see a running estimate.
+  // Client-side estimate only — backend computes the authoritative
+  // total using the real sellPrice at creation time.
   const estimatedTotal = itemRows.reduce((sum, row) => {
     const product = products.find((p) => String(p.id) === row.productId);
     const qty = Number(row.quantity) || 0;
     if (!product) return sum;
-    return sum + Number(product.sell_price) * qty;
+    return sum + Number(product.sellPrice) * qty;
   }, 0);
 
   async function handleCreateOrder(e: FormEvent) {
@@ -146,16 +140,16 @@ export default function Orders() {
 
     setIsSaving(true);
     try {
+      // Sent as camelCase — request interceptor converts to snake_case
+      // before it reaches DRF.
       const { data } = await api.post('/orders/orders/', {
-        customer_name: customerName.trim(),
-        customer_email: customerEmail.trim(),
+        customerName: customerName.trim(),
+        customerEmail: customerEmail.trim(),
         items: validItems,
       });
       setOrders((prev) => [data, ...prev]);
-      showToast(`Order ${data.order_number} created.`);
+      showToast(`Order ${data.orderNumber} created.`);
       setDrawerOpen(false);
-      // Refresh products in the background so stock counts shown next
-      // time the drawer opens reflect what was just sold.
       api.get('/inventory/products/').then((res) => setProducts(extractList<Product>(res.data)));
     } catch (err) {
       const axiosErr = err as AxiosError;
@@ -197,7 +191,7 @@ export default function Orders() {
       });
       setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
       if (selectedOrder?.id === data.id) setSelectedOrder(data);
-      showToast(`Order ${data.order_number} cancelled.`);
+      showToast(`Order ${data.orderNumber} cancelled.`);
       setOrderPendingCancel(null);
     } catch {
       showToast('Could not cancel order.', 'error');
@@ -243,15 +237,15 @@ export default function Orders() {
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id}>
-                  <td className={styles.orderNumber}>{order.order_number}</td>
-                  <td>{order.customer_name || 'Walk-in'}</td>
-                  <td>PKR {order.total_computed}</td>
+                  <td className={styles.orderNumber}>{order.orderNumber}</td>
+                  <td>{order.customerName || 'Walk-in'}</td>
+                  <td>PKR {order.totalComputed}</td>
                   <td>
                     <Badge variant={STATUS_BADGE_VARIANT[order.status]}>
                       {STATUS_LABEL[order.status]}
                     </Badge>
                   </td>
-                  <td>{new Date(order.created_at).toLocaleDateString()}</td>
+                  <td>{new Date(order.createdAt).toLocaleDateString()}</td>
                   <td>
                     <button className={styles.viewButton} onClick={() => openDetail(order)}>
                       <Eye size={14} /> View
@@ -264,7 +258,6 @@ export default function Orders() {
         </div>
       )}
 
-      {/* New Order Drawer */}
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="New Order">
         <form onSubmit={handleCreateOrder}>
           <div className={styles.formField}>
@@ -301,7 +294,7 @@ export default function Orders() {
                   <option value="">Select product</option>
                   {products.map((p) => (
                     <option key={p.id} value={String(p.id)}>
-                      {p.name} ({p.current_stock_cached} in stock)
+                      {p.name} ({p.currentStockCached} in stock)
                     </option>
                   ))}
                 </select>
@@ -343,11 +336,10 @@ export default function Orders() {
         </form>
       </Drawer>
 
-      {/* Order Detail Drawer */}
       <Drawer
         isOpen={!!selectedOrder}
         onClose={() => setSelectedOrder(null)}
-        title={selectedOrder ? `Order ${selectedOrder.order_number}` : ''}
+        title={selectedOrder ? `Order ${selectedOrder.orderNumber}` : ''}
       >
         {selectedOrder && (
           <>
@@ -355,7 +347,7 @@ export default function Orders() {
               <div>
                 <div className={styles.detailField}>Customer</div>
                 <div className={styles.detailValue}>
-                  {selectedOrder.customer_name || 'Walk-in'}
+                  {selectedOrder.customerName || 'Walk-in'}
                 </div>
               </div>
               <Badge variant={STATUS_BADGE_VARIANT[selectedOrder.status]}>
@@ -375,9 +367,9 @@ export default function Orders() {
               <tbody>
                 {selectedOrder.items?.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.product_name}</td>
+                    <td>{item.productName}</td>
                     <td>{item.quantity}</td>
-                    <td>PKR {item.unit_price}</td>
+                    <td>PKR {item.unitPrice}</td>
                     <td>PKR {item.subtotal}</td>
                   </tr>
                 ))}
@@ -386,7 +378,7 @@ export default function Orders() {
 
             <div className={styles.detailTotal}>
               <span>Total</span>
-              <span>PKR {selectedOrder.total_computed}</span>
+              <span>PKR {selectedOrder.totalComputed}</span>
             </div>
 
             <div className={styles.transitionActions}>
@@ -416,7 +408,7 @@ export default function Orders() {
       <ConfirmDialog
         isOpen={!!orderPendingCancel}
         title="Cancel Order"
-        message={`Are you sure you want to cancel order ${orderPendingCancel?.order_number}? This can't be undone.`}
+        message={`Are you sure you want to cancel order ${orderPendingCancel?.orderNumber}? This can't be undone.`}
         confirmLabel="Cancel Order"
         danger
         isLoading={isCancelling}

@@ -21,9 +21,9 @@ export function AppShell({ children }: AppShellProps) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user && !user.is_verified) {
-    return <Navigate to="/verify-otp" replace />;
-  }
+  if (user && !user.isVerified) {
+      return <Navigate to="/verify-otp" replace />;
+    }
 
   return (
     <div className={styles.shell}>

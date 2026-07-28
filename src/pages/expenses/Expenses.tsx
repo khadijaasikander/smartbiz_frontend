@@ -38,8 +38,6 @@ const CATEGORY_OPTIONS = [
   { value: 'other', label: 'Other' },
 ];
 
-// One consistent color per category for the donut chart — matches
-// the app's purple-forward palette while staying visually distinct.
 const CATEGORY_COLORS: Record<string, string> = {
   rent: '#5b35d5',
   utilities: '#7c5ce8',
@@ -55,14 +53,14 @@ interface ExpenseFormState {
   amount: string;
   category: string;
   description: string;
-  incurred_at: string;
+  incurredAt: string;
 }
 
 const EMPTY_FORM: ExpenseFormState = {
   amount: '',
   category: '',
   description: '',
-  incurred_at: new Date().toISOString().slice(0, 10), // defaults to today
+  incurredAt: new Date().toISOString().slice(0, 10),
 };
 
 export default function Expenses() {
@@ -72,13 +70,11 @@ export default function Expenses() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Add Expense drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState<ExpenseFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Delete confirmation
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -90,8 +86,6 @@ export default function Expenses() {
       setExpenses(extractList<Expense>(res.data));
     } catch (err) {
       const axiosErr = err as AxiosError;
-      // Employees get a flat 403 here by design — give them a clear
-      // message instead of a generic "could not load" error.
       if (axiosErr.response?.status === 403) {
         setLoadError("You don't have permission to view expenses. This section is Owner/Admin only.");
       } else {
@@ -120,20 +114,23 @@ export default function Expenses() {
       setFormError('Enter a valid amount.');
       return;
     }
-    if (!form.incurred_at) {
+    if (!form.incurredAt) {
       setFormError('Select a date.');
       return;
     }
 
     setIsSaving(true);
     try {
-      // Category is only sent if the person actually chose one — leaving
-      // it out entirely (not just empty string) is what lets the backend's
-      // Ollama auto-categorization kick in from the description instead.
+      // Category is only included if the person actually chose one —
+      // leaving the KEY out entirely (not just empty string) is what
+      // lets the backend's Ollama auto-categorization kick in from the
+      // description instead. snakecaseKeys in the interceptor only
+      // transforms keys present in this object, so omitting it here
+      // still omits it after conversion.
       const payload: Record<string, unknown> = {
         amount: form.amount,
         description: form.description.trim(),
-        incurred_at: form.incurred_at,
+        incurredAt: form.incurredAt,
       };
       if (form.category) {
         payload.category = form.category;
@@ -142,8 +139,8 @@ export default function Expenses() {
       const { data } = await api.post('/expenses/', payload);
       setExpenses((prev) => [data, ...prev]);
 
-      if (data.is_ai_categorized) {
-        showToast(`Expense added — AI categorized as "${data.category_display}".`);
+      if (data.isAiCategorized) {
+        showToast(`Expense added — AI categorized as "${data.categoryDisplay}".`);
       } else {
         showToast('Expense added.');
       }
@@ -176,8 +173,6 @@ export default function Expenses() {
     }
   }
 
-  // Aggregate totals per category for the donut chart — computed
-  // client-side from whatever expenses are currently loaded.
   const chartData = CATEGORY_OPTIONS.map((opt) => {
     const total = expenses
       .filter((e) => e.category === opt.value)
@@ -210,7 +205,6 @@ export default function Expenses() {
         </div>
       ) : (
         <div className={styles.contentGrid}>
-          {/* Donut chart */}
           <div className={styles.chartCard}>
             <div className={styles.chartHeader}>
               <span>By Category</span>
@@ -236,7 +230,6 @@ export default function Expenses() {
             </ResponsiveContainer>
           </div>
 
-          {/* Card list */}
           <div className={styles.cardList}>
             {expenses.map((expense) => (
               <div key={expense.id} className={styles.expenseCard}>
@@ -246,8 +239,8 @@ export default function Expenses() {
                       className={styles.categoryDot}
                       style={{ backgroundColor: CATEGORY_COLORS[expense.category] }}
                     />
-                    <span className={styles.categoryLabel}>{expense.category_display}</span>
-                    {expense.is_ai_categorized && (
+                    <span className={styles.categoryLabel}>{expense.categoryDisplay}</span>
+                    {expense.isAiCategorized && (
                       <span className={styles.aiTag} title="Category suggested by AI">
                         <Sparkles size={11} /> AI
                       </span>
@@ -257,7 +250,7 @@ export default function Expenses() {
                     <div className={styles.expenseDescription}>{expense.description}</div>
                   )}
                   <div className={styles.expenseDate}>
-                    {new Date(expense.incurred_at).toLocaleDateString()}
+                    {new Date(expense.incurredAt).toLocaleDateString()}
                   </div>
                 </div>
                 <div className={styles.expenseRight}>
@@ -276,7 +269,6 @@ export default function Expenses() {
         </div>
       )}
 
-      {/* Add Expense Drawer */}
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="Add Expense">
         <form onSubmit={handleSubmit}>
           <div className={styles.formField}>
@@ -302,8 +294,8 @@ export default function Expenses() {
             <input
               className={styles.formInput}
               type="date"
-              value={form.incurred_at}
-              onChange={(e) => setForm((prev) => ({ ...prev, incurred_at: e.target.value }))}
+              value={form.incurredAt}
+              onChange={(e) => setForm((prev) => ({ ...prev, incurredAt: e.target.value }))}
               required
             />
           </div>
@@ -348,7 +340,7 @@ export default function Expenses() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title="Delete Expense"
-        message={`Delete this ${pendingDelete?.category_display ?? ''} expense of PKR ${pendingDelete?.amount}? This can't be undone.`}
+        message={`Delete this ${pendingDelete?.categoryDisplay ?? ''} expense of PKR ${pendingDelete?.amount}? This can't be undone.`}
         confirmLabel="Delete"
         danger
         isLoading={isDeleting}
