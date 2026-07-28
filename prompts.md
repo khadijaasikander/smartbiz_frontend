@@ -94,3 +94,16 @@ clickable, navigating to /dashboard.
 Tablet view (768-1024px) now has a working collapse/expand toggle
 instead of being stuck icon-only with no way back. Logo click-to-home
 works from any page, including closing the mobile overlay on click.
+
+## 2026-07-27 — Expenses Frontend
+
+**Prompt:** Build Expenses.tsx — donut chart (by category, Recharts), card list, add expense drawer. Category is optional in the form; omitting it entirely (not just leaving it blank) triggers the backend's Ollama auto-categorization from the description, shown with an AI tag on categorized expenses. Employee-tier accounts should see a clear permission message rather than a generic load error, matching the backend's strict IsAdmin-only rule.
+
+**Result:** Full CRUD working end-to-end. Donut chart aggregates totals per category from loaded expenses. Manual category selection skips AI categorization; leaving category unset lets the backend decide, with graceful fallback to "Other" already documented as a known environment limitation on this machine. Employee-tier 403 shows a friendly message instead of crashing or showing a generic error.
+
+**Changes made:**
+- Updated Expense type in types/index.ts: amount changed from number to string (matches backend's DecimalField serialization, same pattern as VendorProduct.supply_price and PurchaseOrderItem.unit_cost); added category_display, is_ai_categorized, created_at, updated_at fields that the base type was missing.
+- Pulled Drawer, ConfirmDialog, and ToastContext from feature/inventory-page (not yet present on this fresh branch off feature/architecture-refactor).
+- Fixed Recharts v3 Tooltip formatter type signature (removed explicit `number` param type, let TypeScript infer the correct type and cast with Number() inside instead).
+- Added missing ToastProvider wrapper in main.tsx.
+- Wired up the real Expenses component in App.tsx, replacing the placeholder route.

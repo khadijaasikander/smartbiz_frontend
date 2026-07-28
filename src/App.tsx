@@ -3,7 +3,7 @@ import { AppShell } from './components/layout/AppShell';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
-
+import Expenses from './pages/expenses/Expenses';
 // Placeholder pages — real versions come in later prompts
 // (Dashboard, Inventory, Orders, etc.). These just prove routing
 // and the app shell work correctly.
@@ -58,7 +58,7 @@ function App() {
           path="/expenses"
           element={
             <AppShell>
-              <PlaceholderPage name="Expenses" />
+              <Expenses />
             </AppShell>
           }
         />
