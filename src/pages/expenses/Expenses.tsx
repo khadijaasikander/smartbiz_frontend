@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Pencil, Trash2, Sparkles } from 'lucide-react';
 import { AxiosError } from 'axios';
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
@@ -71,6 +71,7 @@ export default function Expenses() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [form, setForm] = useState<ExpenseFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -101,7 +102,24 @@ export default function Expenses() {
   }, [loadData]);
 
   function openAddDrawer() {
+    setEditingExpense(null);
     setForm(EMPTY_FORM);
+    setFormError(null);
+    setDrawerOpen(true);
+  }
+
+  function openEditDrawer(expense: Expense) {
+    setEditingExpense(expense);
+    setForm({
+      amount: expense.amount,
+      // Always pre-filled with the actual category on edit — the
+      // "let AI suggest" option only applies to creation, since the
+      // backend's auto-categorization logic lives in perform_create,
+      // not perform_update.
+      category: expense.category,
+      description: expense.description,
+      incurredAt: expense.incurredAt,
+    });
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -121,28 +139,39 @@ export default function Expenses() {
 
     setIsSaving(true);
     try {
-      // Category is only included if the person actually chose one —
-      // leaving the KEY out entirely (not just empty string) is what
-      // lets the backend's Ollama auto-categorization kick in from the
-      // description instead. snakecaseKeys in the interceptor only
-      // transforms keys present in this object, so omitting it here
-      // still omits it after conversion.
-      const payload: Record<string, unknown> = {
-        amount: form.amount,
-        description: form.description.trim(),
-        incurredAt: form.incurredAt,
-      };
-      if (form.category) {
-        payload.category = form.category;
-      }
-
-      const { data } = await api.post('/expenses/', payload);
-      setExpenses((prev) => [data, ...prev]);
-
-      if (data.isAiCategorized) {
-        showToast(`Expense added — AI categorized as "${data.categoryDisplay}".`);
+      if (editingExpense) {
+        // Editing always sends category explicitly — no AI
+        // auto-categorization path on update.
+        const { data } = await api.patch(`/expenses/${editingExpense.id}/`, {
+          amount: form.amount,
+          category: form.category,
+          description: form.description.trim(),
+          incurredAt: form.incurredAt,
+        });
+        setExpenses((prev) => prev.map((exp) => (exp.id === data.id ? data : exp)));
+        showToast('Expense updated.');
       } else {
-        showToast('Expense added.');
+        // Category is only included if the person actually chose one —
+        // leaving the KEY out entirely (not just empty string) is what
+        // lets the backend's Ollama auto-categorization kick in from the
+        // description instead.
+        const payload: Record<string, unknown> = {
+          amount: form.amount,
+          description: form.description.trim(),
+          incurredAt: form.incurredAt,
+        };
+        if (form.category) {
+          payload.category = form.category;
+        }
+
+        const { data } = await api.post('/expenses/', payload);
+        setExpenses((prev) => [data, ...prev]);
+
+        if (data.isAiCategorized) {
+          showToast(`Expense added — AI categorized as "${data.categoryDisplay}".`);
+        } else {
+          showToast('Expense added.');
+        }
       }
       setDrawerOpen(false);
     } catch (err) {
@@ -257,6 +286,13 @@ export default function Expenses() {
                   <span className={styles.expenseAmount}>PKR {expense.amount}</span>
                   <button
                     className={styles.iconButton}
+                    onClick={() => openEditDrawer(expense)}
+                    aria-label="Edit expense"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    className={styles.iconButton}
                     onClick={() => requestDelete(expense)}
                     aria-label="Delete expense"
                   >
@@ -269,7 +305,11 @@ export default function Expenses() {
         </div>
       )}
 
-      <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="Add Expense">
+      <Drawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editingExpense ? 'Edit Expense' : 'Add Expense'}
+      >
         <form onSubmit={handleSubmit}>
           <div className={styles.formField}>
             <label className={styles.formLabel}>
@@ -301,22 +341,27 @@ export default function Expenses() {
           </div>
 
           <div className={styles.formField}>
-            <label className={styles.formLabel}>Category (optional)</label>
+            <label className={styles.formLabel}>
+              Category{!editingExpense && ' (optional)'}
+            </label>
             <select
               className={styles.formInput}
               value={form.category}
               onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+              required={!!editingExpense}
             >
-              <option value="">Let AI suggest from description</option>
+              {!editingExpense && <option value="">Let AI suggest from description</option>}
               {CATEGORY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
             </select>
-            <div className={styles.hint}>
-              <Sparkles size={12} /> Leave blank and add a description to auto-categorize
-            </div>
+            {!editingExpense && (
+              <div className={styles.hint}>
+                <Sparkles size={12} /> Leave blank and add a description to auto-categorize
+              </div>
+            )}
           </div>
 
           <div className={styles.formField}>
@@ -332,7 +377,7 @@ export default function Expenses() {
           {formError && <div className={styles.errorText}>{formError}</div>}
 
           <button type="submit" className={styles.submitButton} disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Add Expense'}
+            {isSaving ? 'Saving...' : editingExpense ? 'Save Changes' : 'Add Expense'}
           </button>
         </form>
       </Drawer>

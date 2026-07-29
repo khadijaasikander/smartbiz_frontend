@@ -94,3 +94,9 @@ clickable, navigating to /dashboard.
 Tablet view (768-1024px) now has a working collapse/expand toggle
 instead of being stuck icon-only with no way back. Logo click-to-home
 works from any page, including closing the mobile overlay on click.
+
+## 2026-07-29 — Expense editing
+
+**Prompt:** Expenses page only supported add/delete, no way to edit an existing expense.
+
+**Result:** Added editingExpense state, openEditDrawer() pre-fills the form, handleSubmit branches PATCH (edit) vs POST (add). Category is required and pre-filled on edit (no "let AI suggest" option, since backend's Ollama auto-categorization only runs on perform_create, not perform_update). New Pencil edit button on each expense card.
