@@ -6,7 +6,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import { Badge } from '../../components/ui/Badge';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import type { Order, OrderStatus, Product } from '../../types';
+import type { Order, OrderStatus, Product, DiscountTaxType } from '../../types';
 import styles from './Orders.module.css';
 
 function extractList<T>(data: unknown): T[] {
@@ -66,6 +66,13 @@ export default function Orders() {
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [itemRows, setItemRows] = useState<ItemRow[]>([{ productId: '', quantity: '1' }]);
+
+  const [discountType, setDiscountType] = useState<DiscountTaxType>('flat');
+  const [discountValue, setDiscountValue] = useState('');
+  const [taxType, setTaxType] = useState<DiscountTaxType>('flat');
+  const [taxValue, setTaxValue] = useState('');
+  const [deliveryCharge, setDeliveryCharge] = useState('');
+
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -100,6 +107,11 @@ export default function Orders() {
     setCustomerName('');
     setCustomerEmail('');
     setItemRows([{ productId: '', quantity: '1' }]);
+    setDiscountType('flat');
+    setDiscountValue('');
+    setTaxType('flat');
+    setTaxValue('');
+    setDeliveryCharge('');
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -116,14 +128,30 @@ export default function Orders() {
     setItemRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
-  // Client-side estimate only — backend computes the authoritative
-  // total using the real sellPrice at creation time.
-  const estimatedTotal = itemRows.reduce((sum, row) => {
+  const rawSubtotal = itemRows.reduce((sum, row) => {
     const product = products.find((p) => String(p.id) === row.productId);
     const qty = Number(row.quantity) || 0;
     if (!product) return sum;
     return sum + Number(product.sellPrice) * qty;
   }, 0);
+
+  // Mirrors the backend's calculation exactly, so what the person
+  // sees while filling the form matches what gets saved: subtotal ->
+  // minus discount -> tax on the discounted amount -> plus delivery
+  // (delivery itself isn't taxed).
+  const discountNum = Number(discountValue) || 0;
+  const estimatedDiscount =
+    discountType === 'percentage'
+      ? Math.min(rawSubtotal * (discountNum / 100), rawSubtotal)
+      : Math.min(discountNum, rawSubtotal);
+
+  const taxableAmount = rawSubtotal - estimatedDiscount;
+
+  const taxNum = Number(taxValue) || 0;
+  const estimatedTax = taxType === 'percentage' ? taxableAmount * (taxNum / 100) : taxNum;
+
+  const deliveryNum = Number(deliveryCharge) || 0;
+  const estimatedTotal = taxableAmount + estimatedTax + deliveryNum;
 
   async function handleCreateOrder(e: FormEvent) {
     e.preventDefault();
@@ -140,12 +168,18 @@ export default function Orders() {
 
     setIsSaving(true);
     try {
-      // Sent as camelCase — request interceptor converts to snake_case
-      // before it reaches DRF.
+      // All discount/tax/delivery fields are optional on the backend —
+      // sending 0/defaults here is fine either way, since 0 discount
+      // and 0 tax/delivery are equivalent to omitting them entirely.
       const { data } = await api.post('/orders/orders/', {
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
         items: validItems,
+        discountType,
+        discountValue: discountValue || '0',
+        taxType,
+        taxValue: taxValue || '0',
+        deliveryCharge: deliveryCharge || '0',
       });
       setOrders((prev) => [data, ...prev]);
       showToast(`Order ${data.orderNumber} created.`);
@@ -321,10 +355,99 @@ export default function Orders() {
             <button type="button" className={styles.addItemButton} onClick={addItemRow}>
               <Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Item
             </button>
+          </div>
 
-            <div className={styles.estimatedTotal}>
-              <span>Estimated Total</span>
-              <span>PKR {estimatedTotal.toFixed(2)}</span>
+          <div className={styles.itemsSection}>
+            <div className={styles.itemsSectionTitle}>Charges</div>
+
+            <div className={styles.chargeRow}>
+              <label className={styles.formLabel}>Discount</label>
+              <div className={styles.chargeInputGroup}>
+                <select
+                  className={styles.chargeTypeSelect}
+                  value={discountType}
+                  onChange={(e) => setDiscountType(e.target.value as DiscountTaxType)}
+                >
+                  <option value="flat">PKR</option>
+                  <option value="percentage">%</option>
+                </select>
+                <input
+                  className={styles.chargeValueInput}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max={discountType === 'percentage' ? 100 : undefined}
+                  value={discountValue}
+                  onChange={(e) => setDiscountValue(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            </div>
+
+            <div className={styles.chargeRow}>
+              <label className={styles.formLabel}>Tax</label>
+              <div className={styles.chargeInputGroup}>
+                <select
+                  className={styles.chargeTypeSelect}
+                  value={taxType}
+                  onChange={(e) => setTaxType(e.target.value as DiscountTaxType)}
+                >
+                  <option value="flat">PKR</option>
+                  <option value="percentage">%</option>
+                </select>
+                <input
+                  className={styles.chargeValueInput}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max={taxType === 'percentage' ? 100 : undefined}
+                  value={taxValue}
+                  onChange={(e) => setTaxValue(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            </div>
+
+            <div className={styles.chargeRow}>
+              <label className={styles.formLabel}>Delivery Charge (PKR)</label>
+              <input
+                className={styles.formInput}
+                type="number"
+                step="0.01"
+                min="0"
+                value={deliveryCharge}
+                onChange={(e) => setDeliveryCharge(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+
+            <div className={styles.estimatedBreakdown}>
+              <div className={styles.breakdownRow}>
+                <span>Subtotal</span>
+                <span>PKR {rawSubtotal.toFixed(2)}</span>
+              </div>
+              {estimatedDiscount > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>Discount</span>
+                  <span>− PKR {estimatedDiscount.toFixed(2)}</span>
+                </div>
+              )}
+              {estimatedTax > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>Tax</span>
+                  <span>+ PKR {estimatedTax.toFixed(2)}</span>
+                </div>
+              )}
+              {deliveryNum > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>Delivery</span>
+                  <span>+ PKR {deliveryNum.toFixed(2)}</span>
+                </div>
+              )}
+              <div className={styles.estimatedTotal}>
+                <span>Estimated Total</span>
+                <span>PKR {estimatedTotal.toFixed(2)}</span>
+              </div>
             </div>
           </div>
 
@@ -375,6 +498,37 @@ export default function Orders() {
                 ))}
               </tbody>
             </table>
+
+            <div className={styles.estimatedBreakdown}>
+              <div className={styles.breakdownRow}>
+                <span>Subtotal</span>
+                <span>PKR {selectedOrder.subtotalComputed}</span>
+              </div>
+              {Number(selectedOrder.discountAmount) > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>
+                    Discount
+                    {selectedOrder.discountType === 'percentage' && ` (${selectedOrder.discountValue}%)`}
+                  </span>
+                  <span>− PKR {selectedOrder.discountAmount}</span>
+                </div>
+              )}
+              {Number(selectedOrder.taxAmount) > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>
+                    Tax
+                    {selectedOrder.taxType === 'percentage' && ` (${selectedOrder.taxValue}%)`}
+                  </span>
+                  <span>+ PKR {selectedOrder.taxAmount}</span>
+                </div>
+              )}
+              {Number(selectedOrder.deliveryCharge) > 0 && (
+                <div className={styles.breakdownRow}>
+                  <span>Delivery</span>
+                  <span>+ PKR {selectedOrder.deliveryCharge}</span>
+                </div>
+              )}
+            </div>
 
             <div className={styles.detailTotal}>
               <span>Total</span>

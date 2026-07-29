@@ -151,13 +151,23 @@ export interface OrderItem {
   subtotal?: number;
 }
 
+export type DiscountTaxType = 'flat' | 'percentage';
+
 export interface Order {
   id: number;
   orderNumber: string;
   status: OrderStatus;
   customerName: string;
   customerEmail: string;
-  totalComputed: number;
+  subtotalComputed: string;
+  discountType: DiscountTaxType;
+  discountValue: string;
+  discountAmount: string;
+  taxType: DiscountTaxType;
+  taxValue: string;
+  taxAmount: string;
+  deliveryCharge: string;
+  totalComputed: string;
   items: OrderItem[];
   createdAt: string;
   updatedAt?: string;
