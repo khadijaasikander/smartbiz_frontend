@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Package,
   Truck,
+  ClipboardList,
   ShoppingBag,
   Receipt,
   Users,
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ownerOnly: false },
   { to: '/inventory', label: 'Inventory', icon: Package, ownerOnly: false },
   { to: '/vendors', label: 'Vendors', icon: Truck, ownerOnly: false },
+  { to: '/purchase-orders', label: 'Purchase Orders', icon: ClipboardList, ownerOnly: false },
   { to: '/orders', label: 'Orders', icon: ShoppingBag, ownerOnly: false },
   { to: '/expenses', label: 'Expenses', icon: Receipt, ownerOnly: false },
   { to: '/employees', label: 'Employees', icon: Users, ownerOnly: true },
@@ -40,7 +42,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   const initials = user
-    ? `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase()
+    ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
     : '?';
 
   async function handleLogout() {
@@ -56,8 +58,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           isExpanded ? styles.expanded : ''
         }`}
       >
-        {/* Only visible in the tablet breakpoint (768-1024px) via CSS —
-            lets the user manually override the automatic icon-only mode */}
         <button
           className={styles.collapseToggle}
           onClick={() => setIsExpanded((prev) => !prev)}
@@ -96,7 +96,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className={styles.avatar}>{initials}</div>
           <div className={styles.userInfo}>
             <div className={styles.userName}>
-              {user?.first_name} {user?.last_name}
+              {user?.firstName} {user?.lastName}
             </div>
             <Badge variant="purple">{business ? 'Free plan' : '—'}</Badge>
           </div>

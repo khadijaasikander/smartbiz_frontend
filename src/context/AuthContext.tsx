@@ -37,14 +37,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const clearAuthState = useCallback(() => {
     setUser(null);
     setBusiness(null);
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
+    // sessionStorage, not localStorage — deliberate choice so every
+    // new browser session requires a fresh login, rather than
+    // persisting across browser restarts.
+    sessionStorage.removeItem('access_token');
+    sessionStorage.removeItem('refresh_token');
   }, []);
 
   // Fetches the current user from /me/ using whatever token is
   // stored. Used both on initial app load AND after login/verify.
   const refreshUser = useCallback(async () => {
-    const token = localStorage.getItem('access_token');
+    const token = sessionStorage.getItem('access_token');
     if (!token) {
       clearAuthState();
       setIsLoading(false);
@@ -67,8 +70,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const login = useCallback(
     async (identifier: string, password: string) => {
       const { data } = await api.post('/auth/login/', { identifier, password });
-      localStorage.setItem('access_token', data.access);
-      localStorage.setItem('refresh_token', data.refresh);
+      sessionStorage.setItem('access_token', data.access);
+      sessionStorage.setItem('refresh_token', data.refresh);
       setUser(data.user);
       setBusiness(data.business);
     },
@@ -76,7 +79,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const logout = useCallback(async () => {
-    const refreshToken = localStorage.getItem('refresh_token');
+    const refreshToken = sessionStorage.getItem('refresh_token');
     try {
       if (refreshToken) {
         await api.post('/auth/logout/', { refresh: refreshToken });

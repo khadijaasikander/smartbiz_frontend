@@ -86,8 +86,8 @@ export default function VerifyOTP() {
       const { data } = await api.post('/auth/verify-otp/', { email, otpCode });
       // access/refresh are already single words, unaffected by case
       // conversion either way.
-      localStorage.setItem('access_token', data.access);
-      localStorage.setItem('refresh_token', data.refresh);
+      sessionStorage.setItem('access_token', data.access);
+      sessionStorage.setItem('refresh_token', data.refresh);
       navigate('/dashboard');
     } catch (err) {
       // Error body is camelCased by the response interceptor —
