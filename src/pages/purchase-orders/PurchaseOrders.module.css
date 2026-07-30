@@ -223,7 +223,6 @@ tbody tr:hover {
   border-radius: var(--btn-radius);
 }
 
-/* Detail drawer */
 .detailMeta {
   display: flex;
   justify-content: space-between;
@@ -316,4 +315,64 @@ tbody tr:hover {
 
 .cancelOrderButton:hover {
   background: #fef2f2;
+}
+
+.saveActionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.saveActionOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--color-body);
+  cursor: pointer;
+}
+
+.secondaryActionButton {
+  padding: 0.7rem;
+  background: white;
+  color: var(--color-body);
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.secondaryActionButton:hover {
+  background: var(--color-bg-page);
+}
+
+.deleteOrderButton {
+  padding: 0.7rem;
+  background: white;
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.deleteOrderButton:hover {
+  background: var(--color-bg-page);
+  color: var(--color-danger);
+}
+
+.mutedNote {
+  font-weight: 400;
+  color: var(--color-secondary);
+  font-size: 0.75rem;
 }

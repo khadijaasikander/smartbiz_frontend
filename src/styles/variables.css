@@ -37,6 +37,11 @@
   padding: 0;
 }
 
+.required-mark {
+  color: var(--color-danger);
+  margin-left: 2px;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--color-bg-page);

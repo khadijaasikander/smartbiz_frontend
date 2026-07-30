@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Eye, X } from 'lucide-react';
+import { Plus, Eye, X, Pencil, Trash2 } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import { Drawer } from '../../components/ui/Drawer';
@@ -25,10 +25,9 @@ function extractFirstError(data: unknown): string | null {
   return Array.isArray(first) ? String(first[0]) : String(first);
 }
 
-const STATUS_BADGE_VARIANT: Record<PurchaseOrderStatus, 'gray' | 'info' | 'warning' | 'success' | 'danger'> = {
+const STATUS_BADGE_VARIANT: Record<PurchaseOrderStatus, 'gray' | 'info' | 'success' | 'danger'> = {
   draft: 'gray',
   sent: 'info',
-  confirmed: 'warning',
   received: 'success',
   cancelled: 'danger',
 };
@@ -36,17 +35,8 @@ const STATUS_BADGE_VARIANT: Record<PurchaseOrderStatus, 'gray' | 'info' | 'warni
 const STATUS_LABEL: Record<PurchaseOrderStatus, string> = {
   draft: 'Draft',
   sent: 'Sent',
-  confirmed: 'Confirmed',
   received: 'Received',
   cancelled: 'Cancelled',
-};
-
-const NEXT_ACTION: Record<PurchaseOrderStatus, { label: string; endpoint: string } | null> = {
-  draft: { label: 'Send to Vendor', endpoint: 'send' },
-  sent: { label: 'Confirm Order', endpoint: 'confirm' },
-  confirmed: { label: 'Mark as Received', endpoint: 'receive' },
-  received: null,
-  cancelled: null,
 };
 
 interface ItemRow {
@@ -65,10 +55,12 @@ export default function PurchaseOrders() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingPO, setEditingPO] = useState<PurchaseOrder | null>(null);
   const [vendorId, setVendorId] = useState('');
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('');
   const [notes, setNotes] = useState('');
   const [itemRows, setItemRows] = useState<ItemRow[]>([{ productId: '', quantity: '1', unitCost: '' }]);
+  const [saveAction, setSaveAction] = useState<'draft' | 'send'>('draft');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -77,6 +69,9 @@ export default function PurchaseOrders() {
 
   const [poPendingCancel, setPoPendingCancel] = useState<PurchaseOrder | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+
+  const [poPendingDelete, setPoPendingDelete] = useState<PurchaseOrder | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -102,12 +97,32 @@ export default function PurchaseOrders() {
   }, [loadData]);
 
   function openNewPODrawer() {
+    setEditingPO(null);
     setVendorId('');
     setExpectedDeliveryDate('');
     setNotes('');
     setItemRows([{ productId: '', quantity: '1', unitCost: '' }]);
+    setSaveAction('draft');
     setFormError(null);
     setDrawerOpen(true);
+  }
+
+  function openEditDrawer(po: PurchaseOrder) {
+    setEditingPO(po);
+    setVendorId(String(po.vendor));
+    setExpectedDeliveryDate(po.expectedDeliveryDate ?? '');
+    setNotes(po.notes);
+    setItemRows(
+      po.items.map((item) => ({
+        productId: String(item.product),
+        quantity: String(item.quantity),
+        unitCost: item.unitCost,
+      }))
+    );
+    setSaveAction('draft');
+    setFormError(null);
+    setDrawerOpen(true);
+    setSelectedPO(null);
   }
 
   function addItemRow() {
@@ -128,7 +143,7 @@ export default function PurchaseOrders() {
     return sum + qty * cost;
   }, 0);
 
-  async function handleCreatePO(e: FormEvent) {
+  async function handleSavePO(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
 
@@ -152,20 +167,33 @@ export default function PurchaseOrders() {
 
     setIsSaving(true);
     try {
-      // Sent as camelCase — request interceptor converts to snake_case
-      // (unit_cost, expected_delivery_date, etc.) before hitting DRF.
-      const { data } = await api.post('/purchase-orders/', {
-        vendor: Number(vendorId),
-        expectedDeliveryDate: expectedDeliveryDate || null,
-        notes: notes.trim(),
-        items: validItems,
-      });
-      setPurchaseOrders((prev) => [data, ...prev]);
-      showToast(`Purchase order ${data.poNumber} created.`);
+      if (editingPO) {
+        const { data } = await api.patch(`/purchase-orders/${editingPO.id}/`, {
+          vendor: Number(vendorId),
+          expectedDeliveryDate: expectedDeliveryDate || null,
+          notes: notes.trim(),
+        });
+        setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
+        showToast(`Purchase order ${data.poNumber} updated.`);
+      } else {
+        const { data } = await api.post('/purchase-orders/', {
+          vendor: Number(vendorId),
+          expectedDeliveryDate: expectedDeliveryDate || null,
+          notes: notes.trim(),
+          items: validItems,
+          sendImmediately: saveAction === 'send',
+        });
+        setPurchaseOrders((prev) => [data, ...prev]);
+        showToast(
+          saveAction === 'send'
+            ? `Purchase order ${data.poNumber} sent to vendor.`
+            : `Purchase order ${data.poNumber} saved as draft.`
+        );
+      }
       setDrawerOpen(false);
     } catch (err) {
       const axiosErr = err as AxiosError;
-      setFormError(extractFirstError(axiosErr.response?.data) || 'Could not create purchase order.');
+      setFormError(extractFirstError(axiosErr.response?.data) || 'Could not save purchase order.');
     } finally {
       setIsSaving(false);
     }
@@ -175,19 +203,32 @@ export default function PurchaseOrders() {
     setSelectedPO(po);
   }
 
-  async function handleTransition(endpoint: string) {
+  async function handleSendToVendor() {
     if (!selectedPO) return;
     setIsTransitioning(true);
     try {
-      const { data } = await api.post(`/purchase-orders/${selectedPO.id}/${endpoint}/`);
+      const { data } = await api.post(`/purchase-orders/${selectedPO.id}/send/`);
       setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
-      showToast(`Purchase order marked as ${STATUS_LABEL[data.status as PurchaseOrderStatus]}.`);
+      showToast(`Purchase order ${data.poNumber} sent to vendor.`);
       setSelectedPO(null);
-      if (endpoint === 'receive') {
-        api.get('/inventory/products/').then((res) => setProducts(extractList<Product>(res.data)));
-      }
     } catch {
-      showToast('Could not update purchase order.', 'error');
+      showToast('Could not send purchase order.', 'error');
+    } finally {
+      setIsTransitioning(false);
+    }
+  }
+
+  async function handleReceive() {
+    if (!selectedPO) return;
+    setIsTransitioning(true);
+    try {
+      const { data } = await api.post(`/purchase-orders/${selectedPO.id}/receive/`);
+      setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
+      showToast(`Purchase order ${data.poNumber} marked as received.`);
+      setSelectedPO(null);
+      api.get('/inventory/products/').then((res) => setProducts(extractList<Product>(res.data)));
+    } catch {
+      showToast('Could not mark purchase order as received.', 'error');
     } finally {
       setIsTransitioning(false);
     }
@@ -213,6 +254,27 @@ export default function PurchaseOrders() {
     }
   }
 
+  function requestDelete(po: PurchaseOrder) {
+    setPoPendingDelete(po);
+  }
+
+  async function confirmDelete() {
+    if (!poPendingDelete) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/purchase-orders/${poPendingDelete.id}/`);
+      setPurchaseOrders((prev) => prev.filter((po) => po.id !== poPendingDelete.id));
+      showToast(`Purchase order ${poPendingDelete.poNumber} deleted.`);
+      setPoPendingDelete(null);
+      setSelectedPO(null);
+    } catch {
+      showToast('Could not delete purchase order.', 'error');
+      setPoPendingDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   if (isLoading) {
     return <div className={styles.page}>Loading purchase orders...</div>;
   }
@@ -220,9 +282,6 @@ export default function PurchaseOrders() {
   if (loadError) {
     return <div className={styles.page}>{loadError}</div>;
   }
-
-  const nextAction = selectedPO ? NEXT_ACTION[selectedPO.status] : null;
-  const canCancel = selectedPO && selectedPO.status !== 'received' && selectedPO.status !== 'cancelled';
 
   return (
     <div className={styles.page}>
@@ -272,8 +331,12 @@ export default function PurchaseOrders() {
         </div>
       )}
 
-      <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="New Purchase Order">
-        <form onSubmit={handleCreatePO}>
+      <Drawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editingPO ? `Edit Draft — ${editingPO.poNumber}` : 'New Purchase Order'}
+      >
+        <form onSubmit={handleSavePO}>
           <div className={styles.formField}>
             <label className={styles.formLabel}>
               Vendor<span className="required-mark">*</span>
@@ -317,7 +380,9 @@ export default function PurchaseOrders() {
           </div>
 
           <div className={styles.itemsSection}>
-            <div className={styles.itemsSectionTitle}>Items</div>
+            <div className={styles.itemsSectionTitle}>
+              Items {editingPO && <span className={styles.mutedNote}>(items can't be changed after creation)</span>}
+            </div>
 
             {itemRows.map((row, index) => (
               <div key={index} className={styles.itemRow}>
@@ -325,6 +390,7 @@ export default function PurchaseOrders() {
                   className={styles.itemSelect}
                   value={row.productId}
                   onChange={(e) => updateItemRow(index, 'productId', e.target.value)}
+                  disabled={!!editingPO}
                 >
                   <option value="">Select product</option>
                   {products.map((p) => (
@@ -340,6 +406,7 @@ export default function PurchaseOrders() {
                   value={row.quantity}
                   onChange={(e) => updateItemRow(index, 'quantity', e.target.value)}
                   placeholder="Qty"
+                  disabled={!!editingPO}
                 />
                 <input
                   className={styles.itemQtyInput}
@@ -349,22 +416,27 @@ export default function PurchaseOrders() {
                   value={row.unitCost}
                   onChange={(e) => updateItemRow(index, 'unitCost', e.target.value)}
                   placeholder="Unit cost"
+                  disabled={!!editingPO}
                 />
-                <button
-                  type="button"
-                  className={styles.removeItemButton}
-                  onClick={() => removeItemRow(index)}
-                  disabled={itemRows.length === 1}
-                  title="Remove item"
-                >
-                  <X size={16} />
-                </button>
+                {!editingPO && (
+                  <button
+                    type="button"
+                    className={styles.removeItemButton}
+                    onClick={() => removeItemRow(index)}
+                    disabled={itemRows.length === 1}
+                    title="Remove item"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
               </div>
             ))}
 
-            <button type="button" className={styles.addItemButton} onClick={addItemRow}>
-              <Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Item
-            </button>
+            {!editingPO && (
+              <button type="button" className={styles.addItemButton} onClick={addItemRow}>
+                <Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Item
+              </button>
+            )}
 
             <div className={styles.estimatedTotal}>
               <span>Estimated Total</span>
@@ -372,10 +444,42 @@ export default function PurchaseOrders() {
             </div>
           </div>
 
+          {!editingPO && (
+            <div className={styles.itemsSection}>
+              <div className={styles.itemsSectionTitle}>What happens next?</div>
+              <div className={styles.saveActionGroup}>
+                <label className={styles.saveActionOption}>
+                  <input
+                    type="radio"
+                    name="saveAction"
+                    checked={saveAction === 'draft'}
+                    onChange={() => setSaveAction('draft')}
+                  />
+                  Save as Draft — review before sending
+                </label>
+                <label className={styles.saveActionOption}>
+                  <input
+                    type="radio"
+                    name="saveAction"
+                    checked={saveAction === 'send'}
+                    onChange={() => setSaveAction('send')}
+                  />
+                  Send to Vendor now
+                </label>
+              </div>
+            </div>
+          )}
+
           {formError && <div className={styles.errorText}>{formError}</div>}
 
           <button type="submit" className={styles.submitButton} disabled={isSaving}>
-            {isSaving ? 'Creating...' : 'Create Purchase Order'}
+            {isSaving
+              ? 'Saving...'
+              : editingPO
+              ? 'Save Changes'
+              : saveAction === 'send'
+              ? 'Create & Send to Vendor'
+              : 'Save as Draft'}
           </button>
         </form>
       </Drawer>
@@ -397,9 +501,7 @@ export default function PurchaseOrders() {
               </Badge>
             </div>
 
-            {selectedPO.notes && (
-              <div className={styles.notesBlock}>{selectedPO.notes}</div>
-            )}
+            {selectedPO.notes && <div className={styles.notesBlock}>{selectedPO.notes}</div>}
 
             <table className={styles.itemsTable}>
               <thead>
@@ -428,23 +530,49 @@ export default function PurchaseOrders() {
             </div>
 
             <div className={styles.transitionActions}>
-              {nextAction && (
-                <button
-                  className={styles.transitionButton}
-                  onClick={() => handleTransition(nextAction.endpoint)}
-                  disabled={isTransitioning}
-                >
-                  {nextAction.label}
-                </button>
+              {selectedPO.status === 'draft' && (
+                <>
+                  <button
+                    className={styles.transitionButton}
+                    onClick={handleSendToVendor}
+                    disabled={isTransitioning}
+                  >
+                    Send to Vendor
+                  </button>
+                  <button
+                    className={styles.secondaryActionButton}
+                    onClick={() => openEditDrawer(selectedPO)}
+                    disabled={isTransitioning}
+                  >
+                    <Pencil size={14} /> Edit
+                  </button>
+                  <button
+                    className={styles.deleteOrderButton}
+                    onClick={() => requestDelete(selectedPO)}
+                    disabled={isTransitioning}
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>
+                </>
               )}
-              {canCancel && (
-                <button
-                  className={styles.cancelOrderButton}
-                  onClick={() => requestCancel(selectedPO)}
-                  disabled={isTransitioning}
-                >
-                  Cancel Purchase Order
-                </button>
+
+              {selectedPO.status === 'sent' && (
+                <>
+                  <button
+                    className={styles.transitionButton}
+                    onClick={handleReceive}
+                    disabled={isTransitioning}
+                  >
+                    Mark as Received
+                  </button>
+                  <button
+                    className={styles.cancelOrderButton}
+                    onClick={() => requestCancel(selectedPO)}
+                    disabled={isTransitioning}
+                  >
+                    Cancel Order
+                  </button>
+                </>
               )}
             </div>
           </>
@@ -460,6 +588,17 @@ export default function PurchaseOrders() {
         isLoading={isCancelling}
         onConfirm={confirmCancel}
         onCancel={() => setPoPendingCancel(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={!!poPendingDelete}
+        title="Delete Purchase Order"
+        message={`Are you sure you want to delete ${poPendingDelete?.poNumber}? This can't be undone.`}
+        confirmLabel="Delete"
+        danger
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setPoPendingDelete(null)}
       />
     </div>
   );

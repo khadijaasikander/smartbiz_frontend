@@ -109,7 +109,7 @@ export interface VendorProduct {
   isPreferred: boolean;
 }
 
-export type PurchaseOrderStatus = 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled';
+export type PurchaseOrderStatus = 'draft' | 'sent' | 'received' | 'cancelled';
 
 export interface PurchaseOrderItem {
   id: number;
