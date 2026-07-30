@@ -100,3 +100,42 @@ works from any page, including closing the mobile overlay on click.
 **Prompt:** Expenses page only supported add/delete, no way to edit an existing expense.
 
 **Result:** Added editingExpense state, openEditDrawer() pre-fills the form, handleSubmit branches PATCH (edit) vs POST (add). Category is required and pre-filled on edit (no "let AI suggest" option, since backend's Ollama auto-categorization only runs on perform_create, not perform_update). New Pencil edit button on each expense card.
+
+## 2026-07-30 — Full mentor backlog: Orders/PO redesign frontend, Toast reposition, asterisk fixes, OTP-on-login, PR review round 2
+
+**Orders redesign (feature/orders-redesign → dev):**
+- Added Order Type dropdown (required), simplified status badges/labels to match backend (pending/completed/cancelled), single "Mark as Completed" transition button, added Delete Order button with confirmation
+- Types updated: PurchaseOrderStatus and OrderStatus narrowed to match backend
+
+**Toast repositioned top-center** (from Khadija's request) — Toast.module.css: bottom-right → top-center, animation direction flipped to slide down from above
+
+**Purchase Orders redesign (feature/purchase-orders-redesign → dev):**
+- New PO drawer: radio choice between "Save as Draft" and "Send to Vendor now" (sendImmediately flag), submit button label changes accordingly
+- Draft POs: Send to Vendor / Edit (items locked, only vendor/date/notes editable) / Delete
+- Sent POs: Mark as Received / Cancel Order
+- Removed 'confirmed' from PurchaseOrderStatus type entirely
+
+**Required-field asterisk fix:** .required-mark class had gone missing from variables.css at some point during today's merges — asterisks were rendering in default black instead of red. Re-added.
+
+**OTP required on every login (feature/otp-on-login → dev):**
+- AuthContext's login() no longer sets tokens/user directly — returns {otpRequired, email} and lets the caller decide navigation
+- Login.tsx redirects to /verify-otp?email=... instead of /dashboard on successful credential check
+- VerifyOTP.tsx calls refreshUser() after storing tokens, to sync AuthContext's React state immediately (without this, client-side navigation to /dashboard showed a stale unauthenticated state and bounced back to /login until a full reload)
+
+**PR review round 2 (backend auth PR — merged straight to dev per the corrected git workflow):**
+- Fixed: refresh-token queue never rejected on failure (permanent hung spinners with no error state) — added a reject callback alongside the existing resolve callback
+- Fixed: missing VITE_API_BASE_URL now throws loudly at startup instead of silently 404ing every request
+- Removed hardcoded "Free plan" badge (was showing false info to Pro/Enterprise customers)
+- Login: distinguished server errors (5xx) from connectivity errors instead of both showing "check your connection"
+- OTP countdown rebuilt on an absolute deadline (self-corrects after tab throttling/refresh) instead of a decrementing counter that reset on every mount
+- Resend cooldown changed from locked-for-10-minutes to an independent 45s cooldown
+- OTP inputs: aria-label per digit, aria-invalid, autoComplete="one-time-code", wrapped in fieldset/legend
+- Header account menu: aria-label, aria-haspopup, aria-expanded, Escape-to-close with focus return
+- Bell button explicitly disabled with a label instead of silently doing nothing
+- Sidebar: aria-label="Main navigation"
+- AuthContext value memoized
+- Removed redundant navigate('/login') in Header's logout handler (AppShell already owns that redirect)
+
+**Deliberately deferred, disclosed in PR reply, not silently skipped:** component-folder restructuring, full generic-typing sweep on axios calls, react-hook-form/zod adoption, TanStack Query, Register validation dedup, AuthLayout CSS dedup, design-token cleanup, Badge semantic naming, breadcrumb nav-config, NotFound/PublicOnlyRoute/route guards, otp_expires_at from backend.
+
+**Recurring issue this session, worth noting:** several full-file replacements failed to save completely or correctly on the first attempt (partial saves, base CSS accidentally overwritten by appended-only content, stray copy-pasted terminal commands landing inside source files). Established a verification habit going forward: confirm file contents via Get-Content/grep immediately after any full-file replacement, before running any build/migration commands against it.
