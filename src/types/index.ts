@@ -138,8 +138,8 @@ export interface PurchaseOrder {
 
 // ===== Orders =====
 
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled';
-
+export type OrderStatus = 'pending' | 'completed' | 'cancelled';
+export type OrderType = 'online' | 'walk_in';
 export interface OrderItem {
   id: number;
   order: number;
@@ -157,6 +157,7 @@ export interface Order {
   id: number;
   orderNumber: string;
   status: OrderStatus;
+  orderType: OrderType;
   customerName: string;
   customerEmail: string;
   subtotalComputed: string;
@@ -172,7 +173,6 @@ export interface Order {
   createdAt: string;
   updatedAt?: string;
 }
-
 // ===== Expenses & Employees =====
 
 export interface Expense {

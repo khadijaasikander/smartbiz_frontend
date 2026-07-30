@@ -345,3 +345,23 @@ tbody tr:hover {
   color: var(--color-secondary);
   padding: 3px 0;
 }
+
+.deleteOrderButton {
+  padding: 0.7rem;
+  background: white;
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.deleteOrderButton:hover {
+  background: var(--color-bg-page);
+  color: var(--color-danger);
+}

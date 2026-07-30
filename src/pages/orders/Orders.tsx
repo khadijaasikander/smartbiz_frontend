@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Eye, X } from 'lucide-react';
+import { Plus, Eye, X, Trash2 } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import { Drawer } from '../../components/ui/Drawer';
 import { Badge } from '../../components/ui/Badge';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import type { Order, OrderStatus, Product, DiscountTaxType } from '../../types';
+import type { Order, OrderStatus, OrderType, Product, DiscountTaxType } from '../../types';
 import styles from './Orders.module.css';
 
 function extractList<T>(data: unknown): T[] {
@@ -25,28 +25,21 @@ function extractFirstError(data: unknown): string | null {
   return Array.isArray(first) ? String(first[0]) : String(first);
 }
 
-const STATUS_BADGE_VARIANT: Record<OrderStatus, 'gray' | 'info' | 'warning' | 'success' | 'danger'> = {
+const STATUS_BADGE_VARIANT: Record<OrderStatus, 'gray' | 'success' | 'danger'> = {
   pending: 'gray',
-  confirmed: 'info',
-  processing: 'warning',
   completed: 'success',
   cancelled: 'danger',
 };
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: 'Pending',
-  confirmed: 'Confirmed',
-  processing: 'Processing',
   completed: 'Completed',
   cancelled: 'Cancelled',
 };
 
-const NEXT_STATUS: Record<OrderStatus, OrderStatus | null> = {
-  pending: 'confirmed',
-  confirmed: 'processing',
-  processing: 'completed',
-  completed: null,
-  cancelled: null,
+const ORDER_TYPE_LABEL: Record<OrderType, string> = {
+  online: 'Online',
+  walk_in: 'Walk-in',
 };
 
 interface ItemRow {
@@ -65,6 +58,7 @@ export default function Orders() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [orderType, setOrderType] = useState<OrderType | ''>('');
   const [itemRows, setItemRows] = useState<ItemRow[]>([{ productId: '', quantity: '1' }]);
 
   const [discountType, setDiscountType] = useState<DiscountTaxType>('flat');
@@ -81,6 +75,9 @@ export default function Orders() {
 
   const [orderPendingCancel, setOrderPendingCancel] = useState<Order | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+
+  const [orderPendingDelete, setOrderPendingDelete] = useState<Order | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -106,6 +103,7 @@ export default function Orders() {
   function openNewOrderDrawer() {
     setCustomerName('');
     setCustomerEmail('');
+    setOrderType('');
     setItemRows([{ productId: '', quantity: '1' }]);
     setDiscountType('flat');
     setDiscountValue('');
@@ -135,10 +133,6 @@ export default function Orders() {
     return sum + Number(product.sellPrice) * qty;
   }, 0);
 
-  // Mirrors the backend's calculation exactly, so what the person
-  // sees while filling the form matches what gets saved: subtotal ->
-  // minus discount -> tax on the discounted amount -> plus delivery
-  // (delivery itself isn't taxed).
   const discountNum = Number(discountValue) || 0;
   const estimatedDiscount =
     discountType === 'percentage'
@@ -157,6 +151,11 @@ export default function Orders() {
     e.preventDefault();
     setFormError(null);
 
+    if (!orderType) {
+      setFormError('Select an order type.');
+      return;
+    }
+
     const validItems = itemRows
       .filter((row) => row.productId && Number(row.quantity) > 0)
       .map((row) => ({ product: Number(row.productId), quantity: Number(row.quantity) }));
@@ -168,12 +167,10 @@ export default function Orders() {
 
     setIsSaving(true);
     try {
-      // All discount/tax/delivery fields are optional on the backend —
-      // sending 0/defaults here is fine either way, since 0 discount
-      // and 0 tax/delivery are equivalent to omitting them entirely.
       const { data } = await api.post('/orders/orders/', {
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
+        orderType,
         items: validItems,
         discountType,
         discountValue: discountValue || '0',
@@ -197,14 +194,17 @@ export default function Orders() {
     setSelectedOrder(order);
   }
 
-  async function handleStatusChange(newStatus: OrderStatus) {
+  // Simplified lifecycle: the only forward transition is straight to
+  // Completed — no Confirmed/Processing intermediate steps. Cancel is
+  // a separate side option, available any time before Completed.
+  async function handleMarkCompleted() {
     if (!selectedOrder) return;
     setIsUpdatingStatus(true);
     try {
-      const { data } = await api.patch(`/orders/orders/${selectedOrder.id}/`, { status: newStatus });
+      const { data } = await api.patch(`/orders/orders/${selectedOrder.id}/`, { status: 'completed' });
       setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
-      setSelectedOrder(data);
-      showToast(`Order marked as ${STATUS_LABEL[newStatus as OrderStatus]}.`);
+      setSelectedOrder(null);
+      showToast(`Order marked as Completed.`);
     } catch {
       showToast('Could not update order status.', 'error');
     } finally {
@@ -224,13 +224,34 @@ export default function Orders() {
         status: 'cancelled',
       });
       setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
-      if (selectedOrder?.id === data.id) setSelectedOrder(data);
-      showToast(`Order ${data.orderNumber} cancelled.`);
+      showToast(`Order ${data.orderNumber} cancelled — stock has been restored.`);
       setOrderPendingCancel(null);
+      setSelectedOrder(null);
     } catch {
       showToast('Could not cancel order.', 'error');
     } finally {
       setIsCancelling(false);
+    }
+  }
+
+  function requestDelete(order: Order) {
+    setOrderPendingDelete(order);
+  }
+
+  async function confirmDelete() {
+    if (!orderPendingDelete) return;
+    setIsDeleting(true);
+    try {
+      await api.delete(`/orders/orders/${orderPendingDelete.id}/`);
+      setOrders((prev) => prev.filter((o) => o.id !== orderPendingDelete.id));
+      showToast(`Order ${orderPendingDelete.orderNumber} deleted.`);
+      setOrderPendingDelete(null);
+      setSelectedOrder(null);
+    } catch {
+      showToast('Could not delete order.', 'error');
+      setOrderPendingDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -241,6 +262,8 @@ export default function Orders() {
   if (loadError) {
     return <div className={styles.page}>{loadError}</div>;
   }
+
+  const canTransition = selectedOrder && selectedOrder.status === 'pending';
 
   return (
     <div className={styles.page}>
@@ -261,6 +284,7 @@ export default function Orders() {
             <thead>
               <tr>
                 <th>Order #</th>
+                <th>Type</th>
                 <th>Customer</th>
                 <th>Total</th>
                 <th>Status</th>
@@ -272,6 +296,7 @@ export default function Orders() {
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td className={styles.orderNumber}>{order.orderNumber}</td>
+                  <td>{ORDER_TYPE_LABEL[order.orderType]}</td>
                   <td>{order.customerName || 'Walk-in'}</td>
                   <td>PKR {order.totalComputed}</td>
                   <td>
@@ -294,6 +319,22 @@ export default function Orders() {
 
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="New Order">
         <form onSubmit={handleCreateOrder}>
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              Order Type<span className="required-mark">*</span>
+            </label>
+            <select
+              className={styles.formInput}
+              value={orderType}
+              onChange={(e) => setOrderType(e.target.value as OrderType)}
+              required
+            >
+              <option value="">Select order type</option>
+              <option value="online">Online</option>
+              <option value="walk_in">Walk-in</option>
+            </select>
+          </div>
+
           <div className={styles.formField}>
             <label className={styles.formLabel}>Customer Name (optional)</label>
             <input
@@ -470,7 +511,7 @@ export default function Orders() {
               <div>
                 <div className={styles.detailField}>Customer</div>
                 <div className={styles.detailValue}>
-                  {selectedOrder.customerName || 'Walk-in'}
+                  {selectedOrder.customerName || 'Walk-in'} · {ORDER_TYPE_LABEL[selectedOrder.orderType]}
                 </div>
               </div>
               <Badge variant={STATUS_BADGE_VARIANT[selectedOrder.status]}>
@@ -536,16 +577,16 @@ export default function Orders() {
             </div>
 
             <div className={styles.transitionActions}>
-              {NEXT_STATUS[selectedOrder.status] && (
+              {canTransition && (
                 <button
                   className={styles.transitionButton}
-                  onClick={() => handleStatusChange(NEXT_STATUS[selectedOrder.status]!)}
+                  onClick={handleMarkCompleted}
                   disabled={isUpdatingStatus}
                 >
-                  Mark as {STATUS_LABEL[NEXT_STATUS[selectedOrder.status]!]}
+                  Mark as Completed
                 </button>
               )}
-              {selectedOrder.status !== 'completed' && selectedOrder.status !== 'cancelled' && (
+              {canTransition && (
                 <button
                   className={styles.cancelOrderButton}
                   onClick={() => requestCancel(selectedOrder)}
@@ -554,6 +595,13 @@ export default function Orders() {
                   Cancel Order
                 </button>
               )}
+              <button
+                className={styles.deleteOrderButton}
+                onClick={() => requestDelete(selectedOrder)}
+                disabled={isUpdatingStatus}
+              >
+                <Trash2 size={14} /> Delete Order
+              </button>
             </div>
           </>
         )}
@@ -562,12 +610,23 @@ export default function Orders() {
       <ConfirmDialog
         isOpen={!!orderPendingCancel}
         title="Cancel Order"
-        message={`Are you sure you want to cancel order ${orderPendingCancel?.orderNumber}? This can't be undone.`}
+        message={`Are you sure you want to cancel order ${orderPendingCancel?.orderNumber}? Stock will be restored. This can't be undone.`}
         confirmLabel="Cancel Order"
         danger
         isLoading={isCancelling}
         onConfirm={confirmCancel}
         onCancel={() => setOrderPendingCancel(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={!!orderPendingDelete}
+        title="Delete Order"
+        message={`Are you sure you want to delete order ${orderPendingDelete?.orderNumber}? This removes it from your order list but keeps the record for history.`}
+        confirmLabel="Delete Order"
+        danger
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setOrderPendingDelete(null)}
       />
     </div>
   );
