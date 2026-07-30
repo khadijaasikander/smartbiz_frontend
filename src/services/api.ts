@@ -4,10 +4,11 @@ import snakecaseKeys from 'snakecase-keys';
 import { dispatchAuthEvent } from '../utils/authEvents';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+if (!API_BASE_URL) {
+  throw new Error('VITE_API_BASE_URL is not set — check your .env against .env.example');
+}
 
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-});
+export const api = axios.create({ baseURL: API_BASE_URL });
 
 const OPAQUE_PATHS = ['tool_calls_log', 'toolCallsLog'];
 
@@ -22,16 +23,9 @@ function isTransformable(value: unknown): value is Record<string, unknown> {
   );
 }
 
-// ===== Request interceptor: JWT + camelCase -> snake_case =====
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  // sessionStorage, not localStorage — tokens are cleared the moment
-  // the browser tab/window closes, so every new browser session
-  // requires a fresh login. This is a deliberate choice, not the
-  // more common "stay logged in" pattern.
   const token = sessionStorage.getItem('access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
 
   if (isTransformable(config.data)) {
     config.data = snakecaseKeys(config.data, { deep: true, exclude: OPAQUE_PATHS });
@@ -39,19 +33,27 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (isTransformable(config.params)) {
     config.params = snakecaseKeys(config.params, { deep: true });
   }
-
   return config;
 });
 
-let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
-
-function subscribeTokenRefresh(callback: (token: string) => void) {
-  refreshSubscribers.push(callback);
+interface RefreshSubscriber {
+  resolve: (token: string) => void;
+  reject: (err: unknown) => void;
 }
 
-function onTokenRefreshed(newToken: string) {
-  refreshSubscribers.forEach((callback) => callback(newToken));
+let isRefreshing = false;
+let refreshSubscribers: RefreshSubscriber[] = [];
+
+function onTokenRefreshed(token: string) {
+  refreshSubscribers.forEach((s) => s.resolve(token));
+  refreshSubscribers = [];
+}
+
+// Previously missing entirely — queued requests had no way to ever
+// fail, so a refresh failure left every parallel caller's promise
+// pending forever (permanent loading spinners, no error state).
+function onRefreshFailed(err: unknown) {
+  refreshSubscribers.forEach((s) => s.reject(err));
   refreshSubscribers = [];
 }
 
@@ -63,9 +65,7 @@ api.interceptors.response.use(
     return response;
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
     if (axios.isCancel(error)) {
       return Promise.reject(error);
@@ -88,10 +88,13 @@ api.interceptors.response.use(
       }
 
       if (isRefreshing) {
-        return new Promise((resolve) => {
-          subscribeTokenRefresh((newToken: string) => {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            resolve(api(originalRequest));
+        return new Promise((resolve, reject) => {
+          refreshSubscribers.push({
+            resolve: (newToken: string) => {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              resolve(api(originalRequest));
+            },
+            reject,
           });
         });
       }
@@ -100,6 +103,8 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
+        // Deliberately raw axios.post, not api.post — going through
+        // this instance would re-enter these interceptors.
         const { data } = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, {
           refresh: refreshToken,
         });
@@ -113,6 +118,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         isRefreshing = false;
+        onRefreshFailed(refreshError);
         sessionStorage.removeItem('access_token');
         sessionStorage.removeItem('refresh_token');
         dispatchAuthEvent('logout');

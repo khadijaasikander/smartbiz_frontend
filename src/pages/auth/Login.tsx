@@ -56,12 +56,12 @@ export default function Login() {
       if (data?.code === 'email_not_verified') {
         setUnverifiedEmail(identifier.includes('@') ? identifier : null);
         setApiError(data.detail ?? 'Please verify your email first');
-      } else if (data?.detail) {
-        setApiError(data.detail);
       } else if (data?.nonFieldErrors) {
         setApiError(data.nonFieldErrors[0]);
-      } else {
+      } else if (!axiosErr.response) {
         setApiError('Could not reach the server. Please check your connection.');
+      } else {
+        setApiError('Something went wrong on our end. Please try again.');
       }
     } finally {
       setIsLoading(false);

@@ -16,7 +16,6 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { Badge } from '../ui/Badge';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
@@ -38,7 +37,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
-  const { user, business, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const initials = user
@@ -54,9 +53,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       {isOpen && <div className={styles.overlay} onClick={onClose} />}
 
       <aside
-        className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''} ${
-          isExpanded ? styles.expanded : ''
-        }`}
+        className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''} ${isExpanded ? styles.expanded : ''}`}
       >
         <button
           className={styles.collapseToggle}
@@ -70,26 +67,22 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           SmartBiz
         </Link>
 
-        <nav className={styles.nav}>
-          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'superuser').map(
-            (item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={onClose}
-                  title={item.label}
-                  className={({ isActive }) =>
-                    `${styles.navItem} ${isActive ? styles.navItemActive : ''}`
-                  }
-                >
-                  <Icon size={20} />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            }
-          )}
+        <nav className={styles.nav} aria-label="Main navigation">
+          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'superuser').map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={onClose}
+                title={item.label}
+                className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemActive : ''}`}
+              >
+                <Icon size={20} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className={styles.userSection}>
@@ -98,9 +91,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className={styles.userName}>
               {user?.firstName} {user?.lastName}
             </div>
-            <Badge variant="purple">{business ? 'Free plan' : '—'}</Badge>
+            {/* Removed hardcoded "Free plan" — it lied to Pro/Enterprise
+                customers. Restore once real subscription data is fetched. */}
           </div>
-          <button className={styles.logoutButton} onClick={handleLogout} title="Log out">
+          <button className={styles.logoutButton} onClick={handleLogout} title="Log out" aria-label="Log out">
             <LogOut size={18} />
           </button>
         </div>

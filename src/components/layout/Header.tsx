@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Bell, User, Settings, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Header.module.css';
@@ -15,10 +15,10 @@ interface HeaderProps {
 
 export function Header({ onMenuClick }: HeaderProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const { user, business, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const initials = user
     ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
@@ -30,20 +30,33 @@ export function Header({ onMenuClick }: HeaderProps) {
         setDropdownOpen(false);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   async function handleLogout() {
     setDropdownOpen(false);
+    // No explicit navigate here — AppShell redirects to /login the
+    // moment isAuthenticated flips false, so a second navigate call
+    // here was redundant and inconsistent with the other logout
+    // entry point.
     await logout();
-    navigate('/login');
   }
 
   return (
     <header className={styles.header}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <button className={styles.hamburger} onClick={onMenuClick} title="Menu">
+        <button className={styles.hamburger} onClick={onMenuClick} title="Menu" aria-label="Open menu">
           <Menu size={22} />
         </button>
         <div className={styles.breadcrumb}>{labelFromPath(location.pathname)}</div>
@@ -52,36 +65,32 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className={styles.rightSection}>
         {business && <div className={styles.businessInfo}>{business.name}</div>}
 
-        <button className={styles.iconButton} title="Notifications">
+        <button className={styles.iconButton} title="Notifications (coming soon)" aria-label="Notifications (coming soon)" disabled>
           <Bell size={18} />
         </button>
 
         <div className={styles.dropdownWrapper} ref={dropdownRef}>
           <button
+            ref={triggerRef}
             className={styles.avatarButton}
             onClick={() => setDropdownOpen((prev) => !prev)}
+            aria-label={`Account menu for ${user?.firstName ?? 'your account'}`}
+            aria-haspopup="menu"
+            aria-expanded={dropdownOpen}
           >
             {initials}
           </button>
 
           {dropdownOpen && (
-            <div className={styles.dropdown}>
-              <Link
-                to="/settings"
-                className={styles.dropdownItem}
-                onClick={() => setDropdownOpen(false)}
-              >
+            <div className={styles.dropdown} role="menu">
+              <a href="/settings" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
                 <User size={16} /> Profile
-              </Link>
-              <Link
-                to="/settings"
-                className={styles.dropdownItem}
-                onClick={() => setDropdownOpen(false)}
-              >
+              </a>
+              <a href="/settings" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
                 <Settings size={16} /> Settings
-              </Link>
+              </a>
               <div className={styles.dropdownDivider} />
-              <button className={styles.dropdownItem} onClick={handleLogout}>
+              <button className={styles.dropdownItem} role="menuitem" onClick={handleLogout}>
                 <LogOut size={16} /> Logout
               </button>
             </div>
