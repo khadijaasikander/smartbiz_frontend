@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import styles from './VerifyOTP.module.css';
+import { useAuth } from '../../context/AuthContext';
 
 const OTP_LENGTH = 6;
 const OTP_DURATION_MS = 10 * 60 * 1000;
@@ -17,6 +18,7 @@ function formatTime(ms: number): string {
 
 export default function VerifyOTP() {
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') ?? '';
 
@@ -86,6 +88,12 @@ export default function VerifyOTP() {
       const { data } = await api.post('/auth/verify-otp/', { email, otpCode });
       sessionStorage.setItem('access_token', data.access);
       sessionStorage.setItem('refresh_token', data.refresh);
+      // Sync AuthContext's user/business state immediately — without
+      // this, navigating client-side to /dashboard shows a stale
+      // "not authenticated" state (AppShell bounces back to /login)
+      // until a full page reload, since setting sessionStorage alone
+      // doesn't update React state.
+      await refreshUser();
       navigate('/dashboard');
     } catch (err) {
       const axiosErr = err as AxiosError<{ otpCode?: string[]; email?: string[]; detail?: string }>;

@@ -16,7 +16,7 @@ interface AuthContextValue {
   business: Business | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (identifier: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<{ otpRequired: boolean; email: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -55,10 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (identifier: string, password: string) => {
     const { data } = await api.post('/auth/login/', { identifier, password });
-    sessionStorage.setItem('access_token', data.access);
-    sessionStorage.setItem('refresh_token', data.refresh);
-    setUser(data.user);
-    setBusiness(data.business);
+    return data;
   }, []);
 
   const logout = useCallback(async () => {

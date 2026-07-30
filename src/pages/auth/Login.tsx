@@ -37,12 +37,16 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      await login(identifier, password);
-      navigate('/dashboard');
+      // login() no longer issues tokens directly — every login now
+      // requires an OTP challenge first. It just calls the endpoint
+      // and hands back {otpRequired, email}; tokens get set later by
+      // VerifyOTP.tsx, exactly like the registration flow.
+      const data = await login(identifier, password);
+      navigate(`/verify-otp?email=${encodeURIComponent(data.email)}`);
     } catch (err) {
-      // Response bodies are camelCased by the api.ts interceptor — even
-      // error bodies, per the same transform. code/detail are already
-      // single words so they're unaffected; non_field_errors becomes
+      // Response bodies are camelCased by the api.ts interceptor —
+      // even error bodies, per the same transform. code/detail are
+      // already single words so unaffected; non_field_errors becomes
       // nonFieldErrors.
       const axiosErr = err as AxiosError<{
         code?: string;
@@ -56,6 +60,8 @@ export default function Login() {
       if (data?.code === 'email_not_verified') {
         setUnverifiedEmail(identifier.includes('@') ? identifier : null);
         setApiError(data.detail ?? 'Please verify your email first');
+      } else if (data?.detail) {
+        setApiError(data.detail);
       } else if (data?.nonFieldErrors) {
         setApiError(data.nonFieldErrors[0]);
       } else if (!axiosErr.response) {
