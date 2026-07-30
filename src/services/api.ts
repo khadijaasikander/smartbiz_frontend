@@ -88,10 +88,17 @@ api.interceptors.response.use(
       }
 
       if (isRefreshing) {
+        // Queued while a refresh from another request is already in
+        // flight. Mark _retry on the replay too — without this, a
+        // queued request that 401s again would re-enter this whole
+        // branch and fire a second refresh call with an
+        // already-rotated (now stale) token, forcing an unnecessary
+        // logout instead of just failing this one request.
         return new Promise((resolve, reject) => {
           refreshSubscribers.push({
             resolve: (newToken: string) => {
               originalRequest.headers.Authorization = `Bearer ${newToken}`;
+              originalRequest._retry = true;
               resolve(api(originalRequest));
             },
             reject,
@@ -99,6 +106,10 @@ api.interceptors.response.use(
         });
       }
 
+      // This is the request that actually triggers the refresh call
+      // (as opposed to one that gets queued above while it's in
+      // flight). Marking _retry here stops THIS request from
+      // re-entering this branch if the retried call somehow 401s again.
       originalRequest._retry = true;
       isRefreshing = true;
 
@@ -111,6 +122,18 @@ api.interceptors.response.use(
         const newAccessToken = data.access;
 
         sessionStorage.setItem('access_token', newAccessToken);
+
+        // The backend rotates refresh tokens and blacklists the old
+        // one (ROTATE_REFRESH_TOKENS + BLACKLIST_AFTER_ROTATION).
+        // If we don't persist the replacement here, sessionStorage
+        // keeps holding the now-blacklisted refresh token — the next
+        // time the access token expires, this same call submits a
+        // dead token, gets a 401, and forces a mid-session logout
+        // with no explanation to the user.
+        if (data.refresh) {
+          sessionStorage.setItem('refresh_token', data.refresh);
+        }
+
         isRefreshing = false;
         onTokenRefreshed(newAccessToken);
 

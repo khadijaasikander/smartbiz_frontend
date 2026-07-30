@@ -139,3 +139,31 @@ works from any page, including closing the mobile overlay on click.
 **Deliberately deferred, disclosed in PR reply, not silently skipped:** component-folder restructuring, full generic-typing sweep on axios calls, react-hook-form/zod adoption, TanStack Query, Register validation dedup, AuthLayout CSS dedup, design-token cleanup, Badge semantic naming, breadcrumb nav-config, NotFound/PublicOnlyRoute/route guards, otp_expires_at from backend.
 
 **Recurring issue this session, worth noting:** several full-file replacements failed to save completely or correctly on the first attempt (partial saves, base CSS accidentally overwritten by appended-only content, stray copy-pasted terminal commands landing inside source files). Established a verification habit going forward: confirm file contents via Get-Content/grep immediately after any full-file replacement, before running any build/migration commands against it.
+
+## 2026-07-30 — Fix: rotated refresh token discarded + queued retry missing _retry flag
+
+**Prompt:** Checking src/services/api.ts against Nasim's original PR #1
+review — the very first critical finding (rotated refresh token
+discarded, causing forced logout ~2hrs into every session) was still
+present despite round 1/2 fixes covering everything else in that file.
+
+**Result:** Added persistence of data.refresh after every successful
+token refresh. Added originalRequest._retry = true inside the queued
+refreshSubscribers resolver, so replayed requests don't re-enter the
+refresh branch on a second 401.
+
+**Changes made:** src/services/api.ts only.
+
+## 2026-07-30 — Fix: AuthContext generic typing + api.ts refresh-token bugs
+
+**Prompt:** Closing out remaining items from Nasim's PR #1 review after
+rounds 1/2 — found the rotated-refresh-token bug (critical) still
+present, plus missing _retry flag on queued replays, plus untyped
+api.get/post calls in AuthContext.
+
+**Result:** api.ts persists data.refresh after every token refresh,
+marks _retry on queued replays. AuthContext.tsx now uses
+api.get<MeResponse> and api.post<LoginResponse> generics.
+
+**Changes made:** src/services/api.ts, src/context/AuthContext.tsx.
+Verified via npm run build — clean compile, no type errors.

@@ -68,7 +68,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </Link>
 
         <nav className={styles.nav} aria-label="Main navigation">
-          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'superuser').map((item) => {
+          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'owner').map((item) => {
             const Icon = item.icon;
             return (
               <NavLink

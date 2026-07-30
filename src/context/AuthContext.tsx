@@ -21,6 +21,20 @@ interface AuthContextValue {
   refreshUser: () => Promise<void>;
 }
 
+// Response shapes for the two endpoints this file calls directly —
+// keeping them here (rather than in types/index.ts) since they're
+// specific to how AuthContext consumes these two routes, not
+// general-purpose API models.
+interface MeResponse {
+  user: User;
+  business: Business | null;
+}
+
+interface LoginResponse {
+  otpRequired: boolean;
+  email: string;
+}
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -43,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const { data } = await api.get('/auth/me/');
+      // Typed generic so a backend field rename on /me/ surfaces as a
+      // TypeScript error here instead of a silent `undefined` in the UI.
+      const { data } = await api.get<MeResponse>('/auth/me/');
       setUser(data.user);
       setBusiness(data.business);
     } catch {
@@ -54,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearAuthState]);
 
   const login = useCallback(async (identifier: string, password: string) => {
-    const { data } = await api.post('/auth/login/', { identifier, password });
+    const { data } = await api.post<LoginResponse>('/auth/login/', { identifier, password });
     return data;
   }, []);
 

@@ -9,7 +9,7 @@ export interface Business {
 }
 
 export type UserRole =
-  | 'superuser'
+  | 'owner'
   | 'admin'
   | 'floor_manager'
   | 'salesperson'
