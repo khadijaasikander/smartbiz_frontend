@@ -1,9 +1,11 @@
 .container {
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.6rem;
   z-index: 100;
 }
@@ -18,12 +20,12 @@
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
-  animation: slideUp 0.2s ease;
+  animation: slideDown 0.2s ease;
   max-width: 360px;
 }
 
-@keyframes slideUp {
-  from { transform: translateY(10px); opacity: 0; }
+@keyframes slideDown {
+  from { transform: translateY(-10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
