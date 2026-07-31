@@ -1,13 +1,16 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+import { RequireRole } from './components/auth/RequiredRole';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
+import AcceptInvite from './pages/auth/AcceptInvite';
 import Inventory from './pages/inventory/Inventory';
 import Orders from './pages/orders/Orders';
 import Vendors from './pages/vendors/Vendors';
 import PurchaseOrders from './pages/purchase-orders/PurchaseOrders';
 import Expenses from './pages/expenses/Expenses';
+import Users from './pages/users/Users';
 
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
@@ -20,6 +23,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
+        <Route path="/accept-invite" element={<AcceptInvite />} />
 
         <Route
           path="/dashboard"
@@ -65,15 +69,17 @@ function App() {
           path="/expenses"
           element={
             <AppShell>
-              <Expenses />
+              <RequireRole allowed={['owner', 'admin']}>
+                <Expenses />
+              </RequireRole>
             </AppShell>
           }
         />
         <Route
-          path="/employees"
+          path="/users"
           element={
             <AppShell>
-              <PlaceholderPage name="Employees" />
+              <Users />
             </AppShell>
           }
         />
@@ -89,7 +95,9 @@ function App() {
           path="/billing"
           element={
             <AppShell>
-              <PlaceholderPage name="Billing" />
+              <RequireRole allowed={['owner', 'admin']}>
+                <PlaceholderPage name="Billing" />
+              </RequireRole>
             </AppShell>
           }
         />

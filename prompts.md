@@ -167,3 +167,32 @@ api.get<MeResponse> and api.post<LoginResponse> generics.
 
 **Changes made:** src/services/api.ts, src/context/AuthContext.tsx.
 Verified via npm run build — clean compile, no type errors.
+
+## 2026-07-31 — Feature: Users page (invite flow) + role guards + logout confirmation
+
+**Prompt:** Build the Users page frontend — members + pending invites
+table, invite drawer, accept-invite flow for the invitee. Also:
+role-based sidebar/route restrictions (Expenses and Billing hidden
+from and blocked for non-owner/admin roles), and a logout
+confirmation dialog shared between Sidebar and Header.
+
+**Result:** Users.tsx (table + invite drawer + cancel-invite),
+AcceptInvite.tsx (public page matching Register.tsx's validation
+pattern — strength meter, confirm-password), config/navigation.ts
+(single source of truth for nav, requiresRole array replacing the
+old ownerOnly boolean per Nasim's PR #1 suggestion), RequiredRole.tsx
+(real route-level guard, not just a hidden link), useLogoutConfirm.ts
+(shared hook so Sidebar/Header behave identically — addresses Nasim's
+"logout behaves differently in two places" note).
+
+**Changes made:** src/pages/users/Users.tsx + .module.css,
+src/pages/auth/AcceptInvite.tsx, src/config/navigation.ts,
+src/components/auth/RequiredRole.tsx, src/hooks/useLogoutConfirm.ts,
+src/components/layout/Sidebar.tsx, src/components/layout/Header.tsx,
+src/App.tsx, src/types/index.ts, .env.example.
+
+**Verified:** npm run build clean. Manual test: invite → email with
+link → accept-invite → dashboard; owner sees Users/Expenses/Billing,
+floor_manager sees Users only (Expenses/Billing hidden from nav AND
+blocked at route level via direct URL); logout confirmation identical
+from both Sidebar and Header entry points.

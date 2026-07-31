@@ -202,6 +202,48 @@ export interface Employee {
   isActive: boolean;
 }
 
+// ===== Team (Users page — invite flow) =====
+
+// Owner is established once at registration and is never assigned
+// via invite — every invite must pick one of the other four roles.
+export type InvitableRole = Exclude<UserRole, 'owner'>;
+
+export interface TeamMember {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  dateJoined: string;
+}
+
+export interface PendingInvite {
+  id: number;
+  email: string;
+  role: UserRole;
+  invitedByName: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface TeamListResponse {
+  members: TeamMember[];
+  pendingInvites: PendingInvite[];
+}
+
+export interface InviteRequest {
+  email: string;
+  role: InvitableRole;
+}
+
+export interface AcceptInviteRequest {
+  email: string;
+  code: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+}
+
 // ===== AI Agent (Week 7) =====
 
 export interface InsightReport {

@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bell, User, Settings, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLogoutConfirm } from '../../hooks/useLogoutConfirm';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import styles from './Header.module.css';
 
 function labelFromPath(pathname: string): string {
@@ -15,10 +17,11 @@ interface HeaderProps {
 
 export function Header({ onMenuClick }: HeaderProps) {
   const location = useLocation();
-  const { user, business, logout } = useAuth();
+  const { user, business } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { isConfirmOpen, isLoggingOut, requestLogout, cancelLogout, confirmLogout } = useLogoutConfirm();
 
   const initials = user
     ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
@@ -44,13 +47,9 @@ export function Header({ onMenuClick }: HeaderProps) {
     };
   }, []);
 
-  async function handleLogout() {
+  function handleLogoutClick() {
     setDropdownOpen(false);
-    // No explicit navigate here — AppShell redirects to /login the
-    // moment isAuthenticated flips false, so a second navigate call
-    // here was redundant and inconsistent with the other logout
-    // entry point.
-    await logout();
+    requestLogout();
   }
 
   return (
@@ -90,13 +89,25 @@ export function Header({ onMenuClick }: HeaderProps) {
                 <Settings size={16} /> Settings
               </a>
               <div className={styles.dropdownDivider} />
-              <button className={styles.dropdownItem} role="menuitem" onClick={handleLogout}>
+              <button className={styles.dropdownItem} role="menuitem" onClick={handleLogoutClick}>
                 <LogOut size={16} /> Logout
               </button>
             </div>
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={isConfirmOpen}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        cancelLabel="Cancel"
+        danger
+        isLoading={isLoggingOut}
+        onConfirm={confirmLogout}
+        onCancel={cancelLogout}
+      />
     </header>
   );
 }

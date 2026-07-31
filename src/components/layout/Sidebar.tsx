@@ -1,35 +1,11 @@
 import { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Package,
-  Truck,
-  ClipboardList,
-  ShoppingBag,
-  Receipt,
-  Users,
-  Sparkles,
-  Settings,
-  CreditCard,
-  LogOut,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { LogOut, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLogoutConfirm } from '../../hooks/useLogoutConfirm';
+import { NAV_ITEMS } from '../../config/navigation';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import styles from './Sidebar.module.css';
-
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, ownerOnly: false },
-  { to: '/inventory', label: 'Inventory', icon: Package, ownerOnly: false },
-  { to: '/vendors', label: 'Vendors', icon: Truck, ownerOnly: false },
-  { to: '/purchase-orders', label: 'Purchase Orders', icon: ClipboardList, ownerOnly: false },
-  { to: '/orders', label: 'Orders', icon: ShoppingBag, ownerOnly: false },
-  { to: '/expenses', label: 'Expenses', icon: Receipt, ownerOnly: false },
-  { to: '/employees', label: 'Employees', icon: Users, ownerOnly: true },
-  { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles, ownerOnly: false },
-  { to: '/billing', label: 'Billing', icon: CreditCard, ownerOnly: false },
-  { to: '/settings', label: 'Settings', icon: Settings, ownerOnly: false },
-];
 
 interface SidebarProps {
   isOpen: boolean;
@@ -37,16 +13,17 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(false);
+  const { isConfirmOpen, isLoggingOut, requestLogout, cancelLogout, confirmLogout } = useLogoutConfirm();
 
   const initials = user
     ? `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase()
     : '?';
 
-  async function handleLogout() {
-    await logout();
-  }
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.requiresRole || (user && item.requiresRole.includes(user.role))
+  );
 
   return (
     <>
@@ -68,7 +45,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </Link>
 
         <nav className={styles.nav} aria-label="Main navigation">
-          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === 'owner').map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -94,11 +71,23 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             {/* Removed hardcoded "Free plan" — it lied to Pro/Enterprise
                 customers. Restore once real subscription data is fetched. */}
           </div>
-          <button className={styles.logoutButton} onClick={handleLogout} title="Log out" aria-label="Log out">
+          <button className={styles.logoutButton} onClick={requestLogout} title="Log out" aria-label="Log out">
             <LogOut size={18} />
           </button>
         </div>
       </aside>
+
+      <ConfirmDialog
+        isOpen={isConfirmOpen}
+        title="Log out"
+        message="Are you sure you want to log out?"
+        confirmLabel="Log out"
+        cancelLabel="Cancel"
+        danger
+        isLoading={isLoggingOut}
+        onConfirm={confirmLogout}
+        onCancel={cancelLogout}
+      />
     </>
   );
 }
