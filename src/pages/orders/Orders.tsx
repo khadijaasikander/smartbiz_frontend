@@ -297,7 +297,7 @@ export default function Orders() {
                 <tr key={order.id}>
                   <td className={styles.orderNumber}>{order.orderNumber}</td>
                   <td>{ORDER_TYPE_LABEL[order.orderType]}</td>
-                  <td>{order.customerName || 'Walk-in'}</td>
+                  <td>{order.customerName || '—'}</td>
                   <td>PKR {order.totalComputed}</td>
                   <td>
                     <Badge variant={STATUS_BADGE_VARIANT[order.status]}>
@@ -511,7 +511,9 @@ export default function Orders() {
               <div>
                 <div className={styles.detailField}>Customer</div>
                 <div className={styles.detailValue}>
-                  {selectedOrder.customerName || 'Walk-in'} · {ORDER_TYPE_LABEL[selectedOrder.orderType]}
+                  {selectedOrder.customerName
+                    ? `${selectedOrder.customerName} · ${ORDER_TYPE_LABEL[selectedOrder.orderType]}`
+                    : ORDER_TYPE_LABEL[selectedOrder.orderType]}
                 </div>
               </div>
               <Badge variant={STATUS_BADGE_VARIANT[selectedOrder.status]}>
