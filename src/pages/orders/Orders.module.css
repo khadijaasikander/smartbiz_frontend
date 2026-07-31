@@ -242,6 +242,7 @@ tbody tr:hover {
 
 .itemsTable {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin-bottom: 1rem;
 }
@@ -251,24 +252,39 @@ tbody tr:hover {
   font-size: 0.7rem;
   text-transform: uppercase;
   color: var(--color-secondary);
-  padding: 0.5rem 0;
+  padding: 0.5rem 0.35rem 0.5rem 0;
   border-bottom: 1px solid var(--color-border);
 }
 
 .itemsTable td {
-  padding: 0.6rem 0;
+  padding: 0.6rem 0.35rem 0.6rem 0;
   font-size: 0.85rem;
   border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.detailTotal {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--color-heading);
-  padding: 0.75rem 0;
-  margin-bottom: 1.25rem;
+/* Fixed proportional widths so long product names truncate instead
+   of forcing the table wider than the drawer's content area. */
+.itemsTable th:nth-child(1),
+.itemsTable td:nth-child(1) {
+  width: 40%;
+}
+
+.itemsTable th:nth-child(2),
+.itemsTable td:nth-child(2) {
+  width: 15%;
+}
+
+.itemsTable th:nth-child(3),
+.itemsTable td:nth-child(3) {
+  width: 22%;
+}
+
+.itemsTable th:nth-child(4),
+.itemsTable td:nth-child(4) {
+  width: 25%;
 }
 
 .transitionActions {
@@ -364,4 +380,23 @@ tbody tr:hover {
 .deleteOrderButton:hover {
   background: var(--color-bg-page);
   color: var(--color-danger);
+}
+
+.detailTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--color-heading);
+  padding: 0.75rem 0;
+  margin-bottom: 1.25rem;
+}
+.breakdownRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+  padding: 3px 0;
 }

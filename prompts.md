@@ -166,4 +166,65 @@ marks _retry on queued replays. AuthContext.tsx now uses
 api.get<MeResponse> and api.post<LoginResponse> generics.
 
 **Changes made:** src/services/api.ts, src/context/AuthContext.tsx.
-Verified via npm run build — clean compile, no type errors.
+
+
+## 2026-07-31 — Feature: Users page (invite flow) + role guards + logout confirmation
+
+**Prompt:** Build the Users page frontend — members + pending invites
+table, invite drawer, accept-invite flow for the invitee. Also:
+role-based sidebar/route restrictions (Expenses and Billing hidden
+from and blocked for non-owner/admin roles), and a logout
+confirmation dialog shared between Sidebar and Header.
+
+**Result:** Users.tsx (table + invite drawer + cancel-invite),
+AcceptInvite.tsx (public page matching Register.tsx's validation
+pattern — strength meter, confirm-password), config/navigation.ts
+(single source of truth for nav, requiresRole array replacing the
+old ownerOnly boolean per Nasim's PR #1 suggestion), RequiredRole.tsx
+(real route-level guard, not just a hidden link), useLogoutConfirm.ts
+(shared hook so Sidebar/Header behave identically — addresses Nasim's
+"logout behaves differently in two places" note).
+
+**Changes made:** src/pages/users/Users.tsx + .module.css,
+src/pages/auth/AcceptInvite.tsx, src/config/navigation.ts,
+src/components/auth/RequiredRole.tsx, src/hooks/useLogoutConfirm.ts,
+src/components/layout/Sidebar.tsx, src/components/layout/Header.tsx,
+src/App.tsx, src/types/index.ts, .env.example.
+
+**Verified:** npm run build clean. Manual test: invite → email with
+link → accept-invite → dashboard; owner sees Users/Expenses/Billing,
+floor_manager sees Users only (Expenses/Billing hidden from nav AND
+blocked at route level via direct URL); logout confirmation identical
+from both Sidebar and Header entry points.
+
+## 2026-07-31 — Fixes: Order detail drawer layout, customer name display
+
+**Prompt:** Following the Orders redesign backend port, the order
+detail drawer had several layout bugs: items table required
+horizontal scroll to see Subtotal, drawer buttons got cut off/shifted
+on narrow mobile viewports, and "Walk-in" showed even when customer
+name was intentionally left blank.
+
+**Result:**
+- itemsTable: table-layout: fixed + explicit column widths + text
+  truncation, so Product/Qty/Price/Subtotal all fit without scrolling
+- Root-caused the mobile button-cutoff bug to document-level
+  horizontal scroll dragging the fixed-position Drawer sideways
+  (underlying Orders list table's min-width:600px forcing page width
+  on narrow viewports). Fixed at three layers: html/body overflow-x:
+  hidden (variables.css), AppShell .content overflow-x: hidden +
+  min-width: 0, Drawer .content overflow-x: hidden + min-width: 0
+- Added gap to .detailTotal/.breakdownRow flex rows (label/value was
+  rendering with no visible space under certain widths)
+- Customer name: shows just the order type when blank, instead of
+  hardcoded "Walk-in · <type>"; list table shows "—" instead of
+  "Walk-in" for blank customer names
+
+**Changes made:** src/pages/orders/Orders.tsx, Orders.module.css,
+src/components/ui/Drawer.module.css, src/components/layout/
+AppShell.module.css, src/styles/variables.css.
+
+**Verified:** npm run build clean at each step (confirmed new file
+hashes each time, since one build was mistakenly re-pasted stale).
+Visually confirmed on narrow/mobile viewport — no horizontal scroll
+anywhere, all drawer content fully visible.

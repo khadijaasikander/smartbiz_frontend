@@ -56,9 +56,10 @@
 .content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 1.5rem;
+  min-width: 0;
 }
-
 @media (max-width: 480px) {
   .drawer {
     width: 100vw;
