@@ -42,6 +42,30 @@
   margin-left: 2px;
 }
 
+html, body {
+  /* Prevents the whole document from ever scrolling horizontally.
+     Without this, any child element wider than the viewport (e.g. a
+     data table on a narrow phone screen) makes the page itself
+     scrollable sideways — and since position:fixed elements (like
+     Drawer) are anchored to the viewport, some mobile browsers drag
+     them along with that document-level scroll, which is what was
+     cutting off the Orders drawer's buttons on narrow screens. */
+  overflow-x: hidden;
+  width: 100%;
+}
+
+html, body {
+  /* Prevents the whole document from ever scrolling horizontally.
+     Without this, any child element wider than the viewport (e.g. a
+     data table on a narrow phone screen) makes the page itself
+     scrollable sideways — and since position:fixed elements (like
+     Drawer) are anchored to the viewport, some mobile browsers drag
+     them along with that document-level scroll, which is what was
+     cutting off the Orders drawer's buttons on narrow screens. */
+  overflow-x: hidden;
+  width: 100%;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--color-bg-page);

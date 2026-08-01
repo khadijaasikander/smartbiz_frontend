@@ -166,7 +166,7 @@ marks _retry on queued replays. AuthContext.tsx now uses
 api.get<MeResponse> and api.post<LoginResponse> generics.
 
 **Changes made:** src/services/api.ts, src/context/AuthContext.tsx.
-Verified via npm run build — clean compile, no type errors.
+
 
 ## 2026-07-31 — Feature: Users page (invite flow) + role guards + logout confirmation
 
@@ -196,3 +196,57 @@ link → accept-invite → dashboard; owner sees Users/Expenses/Billing,
 floor_manager sees Users only (Expenses/Billing hidden from nav AND
 blocked at route level via direct URL); logout confirmation identical
 from both Sidebar and Header entry points.
+
+## 2026-07-31 — Fixes: Order detail drawer layout, customer name display
+
+**Prompt:** Following the Orders redesign backend port, the order
+detail drawer had several layout bugs: items table required
+horizontal scroll to see Subtotal, drawer buttons got cut off/shifted
+on narrow mobile viewports, and "Walk-in" showed even when customer
+name was intentionally left blank.
+
+**Result:**
+- itemsTable: table-layout: fixed + explicit column widths + text
+  truncation, so Product/Qty/Price/Subtotal all fit without scrolling
+- Root-caused the mobile button-cutoff bug to document-level
+  horizontal scroll dragging the fixed-position Drawer sideways
+  (underlying Orders list table's min-width:600px forcing page width
+  on narrow viewports). Fixed at three layers: html/body overflow-x:
+  hidden (variables.css), AppShell .content overflow-x: hidden +
+  min-width: 0, Drawer .content overflow-x: hidden + min-width: 0
+- Added gap to .detailTotal/.breakdownRow flex rows (label/value was
+  rendering with no visible space under certain widths)
+- Customer name: shows just the order type when blank, instead of
+  hardcoded "Walk-in · <type>"; list table shows "—" instead of
+  "Walk-in" for blank customer names
+
+**Changes made:** src/pages/orders/Orders.tsx, Orders.module.css,
+src/components/ui/Drawer.module.css, src/components/layout/
+AppShell.module.css, src/styles/variables.css.
+
+**Verified:** npm run build clean at each step (confirmed new file
+hashes each time, since one build was mistakenly re-pasted stale).
+Visually confirmed on narrow/mobile viewport — no horizontal scroll
+anywhere, all drawer content fully visible.
+
+## 2026-08-01 — Feature: Real Dashboard page
+
+**Prompt:** Wire up the SmartBiz Dashboard with real data from
+GET /api/dashboard/stats/. Stat cards for orders today and low stock
+count, financial card (expenses this month) shown only for owner/admin
+with a "Coming soon" placeholder for revenue for everyone else, Top
+Products (30-day) and Recent Orders lists, Low Stock Alerts section.
+
+**Result:** New src/pages/dashboard/Dashboard.tsx + Dashboard.module.css.
+Added DashboardStats/TopProductStat/DashboardFinancial types to
+types/index.ts. Replaced the PlaceholderPage on the /dashboard route
+in App.tsx with the real component.
+
+**Changes made:** src/pages/dashboard/Dashboard.tsx (new),
+src/pages/dashboard/Dashboard.module.css (new), src/types/index.ts,
+src/App.tsx.
+
+**Verified:** npm run build clean. Manually confirmed real stat
+values, top products, recent orders, and low stock alerts render
+correctly for an owner account; financial card shows expenses total
+for owner/admin.

@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+
+import Dashboard from './pages/dashboard/Dashboard';
 import { RequireRole } from './components/auth/RequiredRole';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
@@ -29,7 +31,7 @@ function App() {
           path="/dashboard"
           element={
             <AppShell>
-              <PlaceholderPage name="Dashboard" />
+              <Dashboard />
             </AppShell>
           }
         />

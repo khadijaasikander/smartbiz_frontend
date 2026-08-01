@@ -244,6 +244,27 @@ export interface AcceptInviteRequest {
   password: string;
 }
 
+// ===== Dashboard =====
+
+export interface TopProductStat {
+  productId: number;
+  productName: string;
+  quantitySold: number;
+}
+
+export interface DashboardFinancial {
+  expensesThisMonth: string;
+  revenue: string | null;
+}
+
+export interface DashboardStats {
+  ordersTodayCount: number;
+  lowStockProducts: Product[];
+  recentOrders: Order[];
+  topProducts: TopProductStat[];
+  financial: DashboardFinancial | null;
+}
+
 // ===== AI Agent (Week 7) =====
 
 export interface InsightReport {
