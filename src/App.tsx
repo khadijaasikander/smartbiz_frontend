@@ -13,6 +13,7 @@ import Vendors from './pages/vendors/Vendors';
 import PurchaseOrders from './pages/purchase-orders/PurchaseOrders';
 import Expenses from './pages/expenses/Expenses';
 import Users from './pages/users/Users';
+import AIAssistant from './pages/ai-assistant/AIAssistant';
 
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
@@ -89,7 +90,9 @@ function App() {
           path="/ai-assistant"
           element={
             <AppShell>
-              <PlaceholderPage name="AI Assistant" />
+              <RequireRole allowed={['owner', 'admin']}>
+                <AIAssistant />
+              </RequireRole>
             </AppShell>
           }
         />

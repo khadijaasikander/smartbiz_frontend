@@ -1,0 +1,99 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 4rem);
+  padding: 2rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--color-primary);
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.chatArea {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--color-bg-card);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 1rem;
+}
+
+.emptyState {
+  color: var(--color-secondary);
+  text-align: center;
+  margin: auto;
+}
+
+.userBubble {
+  align-self: flex-end;
+  background: var(--color-primary);
+  color: white;
+  padding: 0.65rem 1rem;
+  border-radius: 12px 12px 2px 12px;
+  max-width: 75%;
+  white-space: pre-wrap;
+}
+
+.assistantBubble {
+  align-self: flex-start;
+  background: var(--color-lavender-light);
+  color: var(--color-body);
+  padding: 0.65rem 1rem;
+  border-radius: 12px 12px 12px 2px;
+  max-width: 85%;
+  white-space: pre-wrap;
+}
+
+.errorText {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.inputRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.textInput {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-size: 0.9rem;
+  resize: none;
+  font-family: inherit;
+}
+
+.textInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.sendButton {
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--btn-radius);
+  padding: 0 1.25rem;
+  cursor: pointer;
+}
+
+.sendButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
