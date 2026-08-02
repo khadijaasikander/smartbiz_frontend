@@ -250,3 +250,35 @@ src/App.tsx.
 values, top products, recent orders, and low stock alerts render
 correctly for an owner account; financial card shows expenses total
 for owner/admin.
+
+## 2026-08-02 — Feature: AI Assistant chat page
+
+**Prompt:** Build a minimal chat UI for the AI Insights Agent -
+streams the SSE response from POST /api/ai-agent/ask/ and displays
+it as a growing assistant message bubble.
+
+**Result:** New src/pages/ai-assistant/AIAssistant.tsx +
+AIAssistant.module.css. Uses raw fetch() with a manual SSE parser
+(splitting on \n\n, reading `data: {...}` lines) rather than the
+shared axios instance - axios's browser adapter doesn't stream
+response bodies incrementally the way this endpoint needs. Token
+refresh-on-401 is NOT handled in this flow (that logic lives in
+api.ts's interceptor) - acceptable for this first pass, worth folding
+in later if long chat sessions hit token expiry mid-stream.
+
+Restricted to owner/admin: added requiresRole: ['owner', 'admin'] to
+the AI Assistant nav item in config/navigation.ts, and wrapped the
+route in RequiredRole in App.tsx - matches the backend's IsAdmin gate
+on the agent endpoint (AI insights = Owner/Admin only per the
+project's original role table).
+
+**Changes made:** src/pages/ai-assistant/AIAssistant.tsx (new),
+src/pages/ai-assistant/AIAssistant.module.css (new),
+src/config/navigation.ts, src/App.tsx.
+
+**Verified:** npm run build clean. Live end-to-end test - question
+sent, SSE chunks streamed in and rendered token-by-token in the
+assistant's chat bubble, correct PKR currency and accurate figures
+in the final report (backend fixes: model switch to openai/gpt-oss-
+120b, hallucinated-argument filtering, currency instruction in system
+prompt).
