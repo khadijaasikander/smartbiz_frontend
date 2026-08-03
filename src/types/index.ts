@@ -4,8 +4,10 @@ export interface Business {
   id: number;
   name: string;
   slug: string;
+  logo: string | null;
   currency: string;
   timezone: string;
+  isActive: boolean;
 }
 
 export type UserRole =

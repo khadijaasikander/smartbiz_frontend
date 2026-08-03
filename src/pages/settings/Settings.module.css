@@ -1,0 +1,190 @@
+.page {
+  padding: 2rem;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  margin-bottom: 1.5rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sectionNav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  background: none;
+  border: none;
+  border-radius: var(--btn-radius);
+  text-align: left;
+  color: var(--color-body);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.navItem:hover {
+  background: var(--color-lavender-light);
+}
+
+.navItemActive {
+  background: var(--color-primary);
+  color: white;
+}
+
+.card {
+  background: var(--color-bg-card);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  padding: 1.5rem;
+}
+
+.cardTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  margin-bottom: 1.25rem;
+}
+
+.readOnlyNote {
+  background: var(--color-lavender-light);
+  color: var(--color-primary);
+  padding: 0.75rem 1rem;
+  border-radius: var(--btn-radius);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.field {
+  margin-bottom: 1.1rem;
+  flex: 1;
+}
+
+.fieldRow {
+  display: flex;
+  gap: 1rem;
+}
+
+.label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-body);
+  margin-bottom: 0.35rem;
+}
+
+.input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-size: 0.9rem;
+}
+
+.input:disabled {
+  background: var(--color-bg-page);
+  color: var(--color-secondary);
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--color-secondary);
+  margin-top: 0.3rem;
+}
+
+.errorText {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.submitButton {
+  padding: 0.7rem 1.5rem;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comingSoon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: var(--color-secondary);
+  text-align: center;
+}
+
+.dangerSection {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid #fecaca;
+  border-radius: var(--card-radius);
+  padding: 1.25rem;
+}
+
+.dangerTitle {
+  font-weight: 600;
+  color: var(--color-heading);
+  margin-bottom: 0.3rem;
+}
+
+.dangerDescription {
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+  max-width: 400px;
+}
+
+.dangerButton {
+  flex-shrink: 0;
+  background: white;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--btn-radius);
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dangerButton:hover {
+  background: #fef2f2;
+}
+
+.reactivateButton {
+  flex-shrink: 0;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--btn-radius);
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}

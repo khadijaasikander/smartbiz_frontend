@@ -282,3 +282,38 @@ assistant's chat bubble, correct PKR currency and accurate figures
 in the final report (backend fixes: model switch to openai/gpt-oss-
 120b, hallucinated-argument filtering, currency instruction in system
 prompt).
+
+## 2026-08-03 — Feature: Settings page frontend (5 sections)
+
+**Prompt:** Build the Settings page frontend - Business Profile, Your
+Profile, Security (change password), Notifications (placeholder),
+Danger Zone (deactivate/reactivate business), consuming the new
+Settings backend endpoints.
+
+**Result:** New Settings.tsx with a section-nav layout. Business
+Profile is read-only for non-owner/admin roles (matches backend's
+IsAdmin write gate). Your Profile excludes email from editing (JWT
+identity, no re-verification flow exists). Security is a straightforward
+change-password form. Notifications is a "coming soon" placeholder,
+matching the Header bell's precedent. Danger Zone shows Deactivate
+(owner only) or Reactivate depending on business.isActive, with a
+ConfirmDialog before deactivating and an automatic logout after (since
+a deactivated business blocks every gated action immediately - staying
+on the page would just 403 on the next request).
+
+**Caught mid-build:** business.isActive was always undefined on the
+frontend because BusinessSerializer (used by /me/) never included
+is_active at all - Danger Zone always showed "Reactivate" regardless
+of the real database state. Fixed on the backend (separate PR:
+feature/settings-serializer-fix), not a frontend bug.
+
+**Changes made:** src/pages/settings/Settings.tsx (new),
+Settings.module.css (new), src/types/index.ts (Business gained logo/
+isActive fields), src/App.tsx (wired in real Settings page).
+
+**Verified:** npm run build clean. Full lifecycle tested live -
+Business Profile edit/save/persist, Your Profile edit/save (sidebar
+avatar updates), password change (confirmed by re-login with new
+password), Danger Zone deactivate -> logged out -> reactivate ->
+access restored. Also tested as non-owner: Business Profile read-only,
+Danger Zone shows "owner only" message instead of the button.

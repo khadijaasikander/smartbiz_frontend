@@ -14,6 +14,7 @@ import PurchaseOrders from './pages/purchase-orders/PurchaseOrders';
 import Expenses from './pages/expenses/Expenses';
 import Users from './pages/users/Users';
 import AIAssistant from './pages/ai-assistant/AIAssistant';
+import Settings from './pages/settings/Settings';
 
 function PlaceholderPage({ name }: { name: string }) {
   return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
@@ -110,7 +111,7 @@ function App() {
           path="/settings"
           element={
             <AppShell>
-              <PlaceholderPage name="Settings" />
+              <Settings />
             </AppShell>
           }
         />
