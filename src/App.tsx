@@ -15,10 +15,8 @@ import Expenses from './pages/expenses/Expenses';
 import Users from './pages/users/Users';
 import AIAssistant from './pages/ai-assistant/AIAssistant';
 import Settings from './pages/settings/Settings';
+import Billing from './pages/billing/Billing';
 
-function PlaceholderPage({ name }: { name: string }) {
-  return <div style={{ padding: '2rem' }}>{name} page — coming soon</div>;
-}
 
 function App() {
   return (
@@ -101,8 +99,8 @@ function App() {
           path="/billing"
           element={
             <AppShell>
-              <RequireRole allowed={['owner', 'admin']}>
-                <PlaceholderPage name="Billing" />
+              <RequireRole allowed={['owner']}>
+                <Billing />
               </RequireRole>
             </AppShell>
           }

@@ -49,6 +49,25 @@ export interface Subscription {
   currentPeriodEnd: string | null;
 }
 
+export interface PlanUsageItem {
+  used: number;
+  limit: number | null; // null = unlimited
+}
+
+export interface CurrentPlanResponse {
+  subscription: {
+    plan: PlanTier;
+    status: SubscriptionStatus;
+    currentPeriodEnd: string | null;
+  };
+  usage: {
+    products: PlanUsageItem;
+    ordersPerMonth: PlanUsageItem;
+    teamMembers: PlanUsageItem;
+    aiInsightsPerMonth: PlanUsageItem;
+  };
+}
+
 // ===== Inventory =====
 
 export interface Category {

@@ -317,3 +317,26 @@ avatar updates), password change (confirmed by re-login with new
 password), Danger Zone deactivate -> logged out -> reactivate ->
 access restored. Also tested as non-owner: Business Profile read-only,
 Danger Zone shows "owner only" message instead of the button.
+
+## 2026-08-03 — Feature: Billing page frontend
+
+**Prompt:** Build the Billing page frontend - real usage data (current
+plan, products/orders/team members/AI insights vs limits with progress
+bars), plus a static 3-tier plan comparison with "Upgrade" buttons that
+show a "coming soon" toast (full Stripe checkout deferred).
+
+**Result:** New Billing.tsx consuming GET /api/billing/current-plan/.
+Fixed a role-restriction mismatch caught while building this: config/
+navigation.ts and App.tsx's RequireRole both had Billing scoped to
+['owner', 'admin'], but the backend's CurrentPlanView uses IsOwner only
+(matches the project's documented role table - Billing is Owner-only,
+stricter than most other admin-accessible sections). Narrowed both to
+['owner'] so the nav/route restriction actually matches what the API
+allows, rather than showing admin users a page that would 403 the
+moment it tried to load.
+
+**Changes made:** src/pages/billing/Billing.tsx (new),
+Billing.module.css (new), src/types/index.ts (CurrentPlanResponse,
+PlanUsageItem), src/config/navigation.ts, src/App.tsx.
+
+**Verified:** npm run build clean.
