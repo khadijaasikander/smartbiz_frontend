@@ -467,3 +467,21 @@ silently changing on open.
 **Verified:** npm run build clean. Tested live - both fields render
 as dropdowns with the business's current values pre-selected
 correctly, saving still works.
+
+## 2026-08-04 — Feature: Notification bell shows a styled hover tooltip
+
+**Prompt:** Notification bell should show "Coming soon" on hover with
+proper styling, not rely on the browser's native title attribute
+tooltip (slow to appear, inconsistent styling, unreliable for
+accessibility).
+
+**Result:** Wrapped the bell button in a positioned container with a
+custom CSS tooltip that appears immediately on hover, styled to match
+the app's visual language. Kept aria-label for screen readers since
+native title tooltips aren't reliably announced anyway.
+
+**Changes made:** src/components/layout/Header.tsx,
+src/components/layout/Header.module.css.
+
+**Verified:** npm run build clean. Tested live - hovering the bell
+shows the styled tooltip immediately.

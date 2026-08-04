@@ -64,9 +64,12 @@ export function Header({ onMenuClick }: HeaderProps) {
       <div className={styles.rightSection}>
         {business && <div className={styles.businessInfo}>{business.name}</div>}
 
-        <button className={styles.iconButton} title="Notifications (coming soon)" aria-label="Notifications (coming soon)" disabled>
-          <Bell size={18} />
-        </button>
+        <div className={styles.notificationWrapper}>
+          <button className={styles.iconButton} aria-label="Notifications (coming soon)" disabled>
+            <Bell size={18} />
+          </button>
+          <span className={styles.notificationTooltip}>Coming soon</span>
+        </div>
 
         <div className={styles.dropdownWrapper} ref={dropdownRef}>
           <button
