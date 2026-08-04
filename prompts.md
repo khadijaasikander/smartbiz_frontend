@@ -484,3 +484,21 @@ src/types/index.ts.
 **Verified:** npm run build clean. Tested live - Add/Edit Product
 form no longer shows SKU, product cards no longer display it,
 creating a product succeeds without it.
+
+## 2026-08-04 — Feature: Create Order disabled when product is out of stock
+
+**Prompt:** Disable the "Create Order" button when the selected
+product has zero stock, and prevent selecting an out-of-stock product
+in the dropdown in the first place.
+
+**Result:** Product dropdown options are now disabled (greyed, shows
+"(out of stock)") when currentStockCached <= 0. Submit button is
+disabled and shows "Out of stock" if any selected row's product has
+zero stock. This is a UX guard only - the backend's create() already
+validates stock server-side and returns a proper error if bypassed
+(e.g. two tabs racing to buy the last unit).
+
+**Changes made:** src/pages/orders/Orders.tsx.
+
+**Verified:** npm run build clean. Tested live - out-of-stock products
+show disabled in the dropdown, submit button correctly disables.
