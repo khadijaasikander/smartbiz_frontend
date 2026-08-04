@@ -550,3 +550,24 @@ Sidebar.module.css.
 **Verified:** npm run build clean. Tested live - setting a username in
 Settings shows "@username" in the sidebar immediately after save;
 clearing it back to empty removes the line cleanly.
+
+## 2026-08-04 — Fix: stale "out of stock" state on Orders page
+
+**Prompt:** Adding stock via Inventory didn't reflect on the Orders
+page's New Order drawer until a full page refresh - a product shown
+"out of stock" stayed that way even after restocking, until reload.
+
+**Result:** products was only fetched once, in a useEffect on page
+mount - openNewOrderDrawer() reused whatever was already in state,
+which went stale the moment stock changed elsewhere (Inventory,
+Purchase Orders receiving) while the Orders page was left open.
+Now refetches products every time the drawer opens, not just on
+mount - the moment stock accuracy actually matters, without needing
+constant background polling.
+
+**Changes made:** src/pages/orders/Orders.tsx.
+
+**Verified:** Tested live - added stock via Inventory in a separate
+tab, returned to an already-open Orders tab without refreshing,
+opened New Order - product correctly showed updated stock/became
+selectable without a page reload.

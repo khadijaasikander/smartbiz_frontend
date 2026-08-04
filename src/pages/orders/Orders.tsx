@@ -113,6 +113,12 @@ export default function Orders() {
     setDeliveryCharge('');
     setFormError(null);
     setDrawerOpen(true);
+    // Refetch products every time the drawer opens, not just once on
+    // page mount — stock levels can change elsewhere (Inventory,
+    // Purchase Orders receiving) while this page has been sitting
+    // open, and stale stock counts here directly caused the disabled
+    // "out of stock" state to be wrong until a full page refresh.
+    api.get('/inventory/products/').then((res) => setProducts(extractList<Product>(res.data)));
   }
 
   function addItemRow() {
