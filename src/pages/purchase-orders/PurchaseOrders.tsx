@@ -137,6 +137,22 @@ export default function PurchaseOrders() {
     setItemRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
+  // Auto-fills Unit Cost from the product's existing cost_price in
+  // Inventory the moment it's selected — still manually editable
+  // afterward if this specific PO needs a different price from this
+  // vendor. Only triggers on selection, not on every keystroke, so
+  // typing a custom unit cost later is never overwritten.
+  function handleProductSelect(index: number, productId: string) {
+    const product = products.find((p) => String(p.id) === productId);
+    setItemRows((prev) =>
+      prev.map((row, i) =>
+        i === index
+          ? { ...row, productId, unitCost: product ? product.costPrice : row.unitCost }
+          : row
+      )
+    );
+  }
+
   const estimatedTotal = itemRows.reduce((sum, row) => {
     const qty = Number(row.quantity) || 0;
     const cost = Number(row.unitCost) || 0;
@@ -389,7 +405,7 @@ export default function PurchaseOrders() {
                 <select
                   className={styles.itemSelect}
                   value={row.productId}
-                  onChange={(e) => updateItemRow(index, 'productId', e.target.value)}
+                  onChange={(e) => handleProductSelect(index, e.target.value)}
                   disabled={!!editingPO}
                 >
                   <option value="">Select product</option>

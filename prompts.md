@@ -372,3 +372,22 @@ src/components/layout/Sidebar.module.css.
 **Verified:** Tested live on Billing (long page) and Dashboard -
 sidebar background now stays full-height and visually fixed
 regardless of scroll position, only the content area scrolls.
+
+## 2026-08-03 — Feature: Purchase Order Unit Cost auto-fills from Inventory
+
+**Prompt:** When selecting a product on a new Purchase Order, Unit
+Cost should auto-populate from the product's existing cost_price in
+Inventory, rather than requiring manual entry every time - still
+editable afterward for a vendor-specific override.
+
+**Result:** New handleProductSelect() function looks up the selected
+product and pre-fills unitCost from product.costPrice at the moment
+of selection only (not on every keystroke), so a manually-typed
+override is never silently overwritten. Wired into the product
+<select>'s onChange in place of the generic updateItemRow call.
+
+**Changes made:** src/pages/purchase-orders/PurchaseOrders.tsx.
+
+**Verified:** Tested live - selecting a product with a known
+cost_price immediately populates Unit Cost; manual override still
+works afterward.
