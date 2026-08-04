@@ -434,3 +434,16 @@ unused handleUpgradeClick handler and useToast import/usage.
 **Verified:** npm run build clean. Tested live - non-current-plan
 cards show a disabled "Coming Soon" button instead of a clickable
 "Upgrade" button.
+
+## 2026-08-04 — Fix: renamed "Danger Zone" to "Delete/Deactivate Account"
+
+**Prompt:** Rename the Settings section label from "Danger Zone" to
+"Delete/Deactivate Account" - clearer, more descriptive labeling.
+No functional change - the underlying deactivate/reactivate logic
+and internal 'danger' section id are untouched.
+
+**Changes made:** src/pages/settings/Settings.tsx (nav label + card
+heading text only).
+
+**Verified:** npm run build clean. Tested live - Settings sidebar nav
+and card heading both show the new label.

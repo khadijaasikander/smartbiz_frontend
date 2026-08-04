@@ -172,7 +172,7 @@ export default function Settings() {
     { id: 'profile', label: 'Your Profile', icon: UserIcon },
     { id: 'security', label: 'Security', icon: Lock },
     { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'danger', label: 'Danger Zone', icon: AlertTriangle },
+    { id: 'danger', label: 'Deactivate Account', icon: AlertTriangle },
   ];
 
   return (
@@ -345,7 +345,7 @@ export default function Settings() {
 
           {activeSection === 'danger' && (
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Danger Zone</h2>
+              <h2 className={styles.cardTitle}>Deactivate Account</h2>
               {!isOwner ? (
                 <div className={styles.readOnlyNote}>Only the business owner can access this section.</div>
               ) : business?.isActive ? (
