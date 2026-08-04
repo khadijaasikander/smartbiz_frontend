@@ -45,8 +45,17 @@ export default function AcceptInvite() {
   const { refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
 
+  // Locked whenever the invite link actually supplied an email —
+  // the invitee shouldn't be able to accept an invite meant for a
+  // different address. Falls back to editable if someone lands on
+  // this page without the query param at all (e.g. typed the URL
+  // by hand), so the page still degrades usefully rather than
+  // permanently locking an empty field.
+  const emailFromLink = searchParams.get('email');
+  const isEmailLocked = Boolean(emailFromLink);
+
   const [formData, setFormData] = useState<FormData>({
-    email: searchParams.get('email') ?? '',
+    email: emailFromLink ?? '',
     code: '',
     firstName: '',
     lastName: '',
@@ -219,7 +228,12 @@ export default function AcceptInvite() {
                 onChange={(e) => handleChange('email', e.target.value)}
                 onBlur={() => handleBlur('email')}
                 placeholder="sara@example.com"
+                readOnly={isEmailLocked}
+                aria-readonly={isEmailLocked}
               />
+              {isEmailLocked && (
+                <div className={styles.hint}>This invite is for this email address.</div>
+              )}
               {fieldErrors.email && <div className={styles.fieldError}>{fieldErrors.email}</div>}
             </div>
 

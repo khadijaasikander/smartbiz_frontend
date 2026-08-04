@@ -391,3 +391,29 @@ override is never silently overwritten. Wired into the product
 **Verified:** Tested live - selecting a product with a known
 cost_price immediately populates Unit Cost; manual override still
 works afterward.
+
+## 2026-08-04 — Fix: AcceptInvite email field is now locked when pre-filled from the invite link
+
+**Prompt:** The email field on the accept-invite page was fully
+editable even when it arrived pre-filled from a real invite link -
+an invitee could change it to a different address before submitting,
+which doesn't make sense since the invite/code are tied to a specific
+email server-side.
+
+**Result:** Added an isEmailLocked flag derived from whether the
+email query param was actually present in the URL. When true, the
+email input is readOnly (not disabled - disabled inputs render
+visually washed-out and can behave inconsistently with form
+submission in some edge cases, whereas readOnly keeps the value fully
+intact while blocking edits) and a hint ("This invite is for this
+email address.") shows below it. Falls back to a fully editable,
+empty field if someone lands on the page with no query param at all
+(e.g. typed the URL by hand), so the page still degrades usefully
+rather than permanently locking an empty field.
+
+**Changes made:** src/pages/auth/AcceptInvite.tsx, Register.module.css
+(added .hint class if not already present).
+
+**Verified:** npm run build clean. Tested both paths live - a real
+invite link locks the email field with the hint shown; navigating to
+/accept-invite with no query param leaves it empty and editable.
