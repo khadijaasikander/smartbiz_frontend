@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Building2, User as UserIcon, Lock, Bell, AlertTriangle } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -39,7 +40,20 @@ function getTimezoneOptions(): string[] {
 export default function Settings() {
   const { user, business, refreshUser, logout } = useAuth();
   const { showToast } = useToast();
-  const [activeSection, setActiveSection] = useState<Section>('business');
+  const [searchParams] = useSearchParams();
+  const initialSection = (searchParams.get('section') as Section) || 'business';
+  const [activeSection, setActiveSection] = useState<Section>(initialSection);
+
+  // Re-sync if the URL's ?section= changes while already on this page
+  // (e.g. clicking "Profile" in the Header dropdown a second time,
+  // which wouldn't otherwise re-run the useState initializer since
+  // the component doesn't remount thanks to the layout-route fix).
+  useEffect(() => {
+    const section = searchParams.get('section') as Section | null;
+    if (section) {
+      setActiveSection(section);
+    }
+  }, [searchParams]);
 
   const canManageBusiness = user?.role === 'owner' || user?.role === 'admin';
   const isOwner = user?.role === 'owner';

@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLogoutConfirm } from '../../hooks/useLogoutConfirm';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import styles from './Header.module.css';
+import { Link } from 'react-router-dom';
 
 function labelFromPath(pathname: string): string {
   const segment = pathname.split('/')[1] || 'dashboard';
@@ -82,12 +83,12 @@ export function Header({ onMenuClick }: HeaderProps) {
 
           {dropdownOpen && (
             <div className={styles.dropdown} role="menu">
-              <a href="/settings" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
+              <Link to="/settings?section=profile" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
                 <User size={16} /> Profile
-              </a>
-              <a href="/settings" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
+              </Link>
+              <Link to="/settings" className={styles.dropdownItem} role="menuitem" onClick={() => setDropdownOpen(false)}>
                 <Settings size={16} /> Settings
-              </a>
+              </Link>
               <div className={styles.dropdownDivider} />
               <button className={styles.dropdownItem} role="menuitem" onClick={handleLogoutClick}>
                 <LogOut size={16} /> Logout

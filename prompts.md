@@ -571,3 +571,42 @@ constant background polling.
 tab, returned to an already-open Orders tab without refreshing,
 opened New Order - product correctly showed updated stock/became
 selectable without a page reload.
+
+## 2026-08-04 — Feature: Sidebar/Header persist across navigation (layout route)
+
+**Prompt:** Sidebar should stay fixed when navigating between pages -
+only the page content should refresh, matching Nasim's own review ask
+("persist side bar").
+
+**Result:** Converted from per-route AppShell wrapping (every single
+route element wrapped its own separate <AppShell><Page /></AppShell>,
+so React Router fully remounted Sidebar/Header on every navigation)
+to a single React Router layout route: one <Route element={<AppShell />}>
+wrapping all authenticated child routes, AppShell renders <Outlet />
+instead of {children}. Sidebar/Header now genuinely persist - only
+the Outlet's content swaps.
+
+**Bug found and fixed along the way:** Header's account dropdown
+"Profile"/"Settings" links used plain <a href> tags, which trigger a
+full BROWSER page reload (completely bypassing React Router) -
+remounting everything regardless of the layout-route fix. Swapped
+for React Router's <Link>.
+
+**Enhancement:** "Profile" now deep-links to Settings' Your Profile
+section specifically via ?section=profile, instead of defaulting to
+Business Profile. Settings.tsx reads this from useSearchParams on
+mount AND re-syncs via a useEffect on searchParams changes - the
+useEffect is now necessary because Settings.tsx no longer remounts
+when navigating to it a second time from a different page (a direct
+consequence of the persistence fix), so a plain useState initializer
+alone wouldn't react to the URL changing.
+
+**Changes made:** src/App.tsx (nested layout route), AppShell.tsx
+(children->Outlet), Header.tsx (Link instead of <a>, deep-link query
+param), Settings.tsx (reads + re-syncs from ?section=).
+
+**Verified:** npm run build clean. Tested live - navigating between
+pages no longer remounts/flickers the sidebar, clicking Profile/
+Settings from the Header dropdown no longer causes a full page
+reload, Profile correctly deep-links to Your Profile even when
+clicked repeatedly from different pages.

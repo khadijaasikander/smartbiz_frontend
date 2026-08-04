@@ -17,7 +17,6 @@ import AIAssistant from './pages/ai-assistant/AIAssistant';
 import Settings from './pages/settings/Settings';
 import Billing from './pages/billing/Billing';
 
-
 function App() {
   return (
     <BrowserRouter>
@@ -27,92 +26,45 @@ function App() {
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
 
-        <Route
-          path="/dashboard"
-          element={
-            <AppShell>
-              <Dashboard />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/inventory"
-          element={
-            <AppShell>
-              <Inventory />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/vendors"
-          element={
-            <AppShell>
-              <Vendors />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/purchase-orders"
-          element={
-            <AppShell>
-              <PurchaseOrders />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/orders"
-          element={
-            <AppShell>
-              <Orders />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/expenses"
-          element={
-            <AppShell>
+        {/* Layout route — AppShell (Sidebar/Header) mounts ONCE and
+            stays mounted across every child route below. Previously
+            each route wrapped its own separate <AppShell> instance,
+            so navigating between pages fully remounted Sidebar/Header
+            every time (resetting local UI state like the tablet-
+            collapse toggle, and doing unnecessary re-render work). */}
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/vendors" element={<Vendors />} />
+          <Route path="/purchase-orders" element={<PurchaseOrders />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route
+            path="/expenses"
+            element={
               <RequireRole allowed={['owner', 'admin']}>
                 <Expenses />
               </RequireRole>
-            </AppShell>
-          }
-        />
-        <Route
-          path="/users"
-          element={
-            <AppShell>
-              <Users />
-            </AppShell>
-          }
-        />
-        <Route
-          path="/ai-assistant"
-          element={
-            <AppShell>
+            }
+          />
+          <Route path="/users" element={<Users />} />
+          <Route
+            path="/ai-assistant"
+            element={
               <RequireRole allowed={['owner', 'admin']}>
                 <AIAssistant />
               </RequireRole>
-            </AppShell>
-          }
-        />
-        <Route
-          path="/billing"
-          element={
-            <AppShell>
+            }
+          />
+          <Route
+            path="/billing"
+            element={
               <RequireRole allowed={['owner']}>
                 <Billing />
               </RequireRole>
-            </AppShell>
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <AppShell>
-              <Settings />
-            </AppShell>
-          }
-        />
+            }
+          />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
 
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
