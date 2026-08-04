@@ -447,3 +447,23 @@ heading text only).
 
 **Verified:** npm run build clean. Tested live - Settings sidebar nav
 and card heading both show the new label.
+
+## 2026-08-04 — Feature: Currency and Timezone dropdowns in Settings
+
+**Prompt:** Replace free-text Currency/Timezone inputs in Business
+Profile with dropdowns - too many valid options to type correctly by
+hand.
+
+**Result:** Used Intl.supportedValuesOf('currency') and ('timeZone')
+- real, standard, zero-maintenance lists built into the browser,
+rather than a hand-curated list that would be incomplete or go stale.
+Falls back to a small safe list on older browsers without support.
+Defensive guard: if a business's saved value somehow isn't in the
+standard list, it's still shown as a selectable option rather than
+silently changing on open.
+
+**Changes made:** src/pages/settings/Settings.tsx.
+
+**Verified:** npm run build clean. Tested live - both fields render
+as dropdowns with the business's current values pre-selected
+correctly, saving still works.
