@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import type { Expense } from '../../types';
 import styles from './Expenses.module.css';
+import { SkeletonCard } from '../../components/ui/Skeleton';
 
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
@@ -212,7 +213,12 @@ export default function Expenses() {
   const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   if (isLoading) {
-    return <div className={styles.page}>Loading expenses...</div>;
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>Expenses</h1>
+        <SkeletonCard rows={5} />
+      </div>
+    );
   }
 
   if (loadError) {

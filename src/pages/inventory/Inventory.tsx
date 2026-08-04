@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import type { Category, Product, StockStatus } from '../../types';
 import styles from './Inventory.module.css';
+import { SkeletonCard } from '../../components/ui/Skeleton';
 
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
@@ -261,7 +262,16 @@ export default function Inventory() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>Loading inventory...</div>;
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>Inventory</h1>
+        <div className={styles.grid}>
+          <SkeletonCard rows={3} />
+          <SkeletonCard rows={3} />
+          <SkeletonCard rows={3} />
+        </div>
+      </div>
+    );
   }
 
   if (loadError) {

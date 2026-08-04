@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { Badge } from '../../components/ui/Badge';
 import type { DashboardStats, OrderStatus } from '../../types';
 import styles from './Dashboard.module.css';
+import { SkeletonStatCard, SkeletonCard } from '../../components/ui/Skeleton';
 
 const STATUS_BADGE_VARIANT: Record<OrderStatus, 'gray' | 'success' | 'danger'> = {
   pending: 'gray',
@@ -34,7 +35,21 @@ export default function Dashboard() {
   }, [loadStats]);
 
   if (isLoading) {
-    return <div className={styles.page}>Loading dashboard...</div>;
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>Dashboard</h1>
+        <div className={styles.statGrid}>
+          <SkeletonStatCard />
+          <SkeletonStatCard />
+          <SkeletonStatCard />
+        </div>
+        <div className={styles.contentGrid}>
+          <SkeletonCard rows={4} />
+          <SkeletonCard rows={4} />
+        </div>
+        <SkeletonCard rows={3} />
+      </div>
+    );
   }
 
   if (loadError || !stats) {

@@ -6,6 +6,8 @@ import { useToast } from '../../context/ToastContext';
 import { Drawer } from '../../components/ui/Drawer';
 import { Badge } from '../../components/ui/Badge';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { SkeletonCard } from '../../components/ui/Skeleton';
+
 import type {
   TeamListResponse,
   TeamMember,
@@ -151,7 +153,16 @@ export default function Users() {
         )}
       </div>
 
-      {isLoading && <div className={styles.stateMessage}>Loading your team...</div>}
+      {isLoading && (
+        <>
+          <div className={styles.section}>
+            <SkeletonCard rows={3} />
+          </div>
+          <div className={styles.section}>
+            <SkeletonCard rows={2} />
+          </div>
+        </>
+      )}
 
       {!isLoading && loadError && (
         <div className={styles.stateMessage}>

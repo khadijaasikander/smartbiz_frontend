@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import type { Order, OrderStatus, OrderType, Product, DiscountTaxType } from '../../types';
 import styles from './Orders.module.css';
+import { SkeletonTableRow } from '../../components/ui/Skeleton';
 
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
@@ -256,7 +257,20 @@ export default function Orders() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>Loading orders...</div>;
+    return (
+      <div className={styles.page}>
+        <div className={styles.headerRow}>
+          <h1 className={styles.title}>Orders</h1>
+        </div>
+        <div className={styles.tableWrapper}>
+          <SkeletonTableRow columns={7} />
+          <SkeletonTableRow columns={7} />
+          <SkeletonTableRow columns={7} />
+          <SkeletonTableRow columns={7} />
+          <SkeletonTableRow columns={7} />
+        </div>
+      </div>
+    );
   }
 
   if (loadError) {

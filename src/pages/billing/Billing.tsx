@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import type { CurrentPlanResponse, PlanTier } from '../../types';
 import styles from './Billing.module.css';
+import { SkeletonCard } from '../../components/ui/Skeleton';
 
 const PLAN_LABELS: Record<PlanTier, string> = {
   free: 'Free',
@@ -70,7 +71,12 @@ export default function Billing() {
 
 
   if (isLoading) {
-    return <div className={styles.page}>Loading billing information...</div>;
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>Billing</h1>
+        <SkeletonCard rows={4} />
+      </div>
+    );
   }
 
   if (loadError || !data) {

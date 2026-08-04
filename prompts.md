@@ -502,3 +502,32 @@ validates stock server-side and returns a proper error if bypassed
 
 **Verified:** npm run build clean. Tested live - out-of-stock products
 show disabled in the dropdown, submit button correctly disables.
+## 2026-08-04 — Feature: skeleton loaders replace "Loading X..." text across all pages
+
+**Prompt:** Replace plain "Loading X..." text with proper skeleton
+loaders on every page, for better perceived performance while
+investigating a real backend slowness issue separately.
+
+**Result:** New shared Skeleton component (Skeleton.tsx +
+Skeleton.module.css) with a pulsing shimmer animation - composable
+primitives (SkeletonStatCard, SkeletonTableRow, SkeletonCard) rather
+than a bespoke pixel-perfect skeleton per page. Applied to Dashboard,
+Orders, Purchase Orders, Billing, Inventory, Vendors, Expenses, Users.
+
+**Changes made:** src/components/ui/Skeleton.tsx (new),
+Skeleton.module.css (new), and the loading-state JSX in all 8 page
+files listed above.
+
+**Verified:** npm run build clean (after fixing 3 broken import
+statements that landed without their imported names during editing -
+caught via the yellow unused-import warnings, not silently missed).
+Tested live - all 8 pages show skeleton shimmer instead of plain text
+while loading.
+
+**Note:** the underlying backend slowness investigation (login taking
+~3s+, general page loads feeling slow) is still open - this only
+improves the loading EXPERIENCE, not the actual root cause. Next step
+was going to be checking GET /api/auth/me/ timing precisely, but
+initial local measurements didn't reproduce the reported severity -
+needs a fresh diagnostic pass.
+

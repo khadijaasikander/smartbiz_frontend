@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import type { PurchaseOrder, PurchaseOrderStatus, Vendor, Product } from '../../types';
 import styles from './PurchaseOrders.module.css';
+import { SkeletonTableRow } from '../../components/ui/Skeleton';
 
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
@@ -292,7 +293,19 @@ export default function PurchaseOrders() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>Loading purchase orders...</div>;
+    return (
+      <div className={styles.page}>
+        <div className={styles.headerRow}>
+          <h1 className={styles.title}>Purchase Orders</h1>
+        </div>
+        <div className={styles.tableWrapper}>
+          <SkeletonTableRow columns={6} />
+          <SkeletonTableRow columns={6} />
+          <SkeletonTableRow columns={6} />
+          <SkeletonTableRow columns={6} />
+        </div>
+      </div>
+    );
   }
 
   if (loadError) {

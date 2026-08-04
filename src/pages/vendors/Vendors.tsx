@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import type { Vendor, VendorProduct, Product } from '../../types';
 import styles from './Vendors.module.css';
-
+import { SkeletonTableRow } from '../../components/ui/Skeleton';
 function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data;
   if (data && typeof data === 'object' && 'results' in data) {
@@ -230,9 +230,17 @@ export default function Vendors() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>Loading vendors...</div>;
+    return (
+      <div className={styles.page}>
+        <div className={styles.headerRow}>
+          <h1 className={styles.title}>Vendors</h1>
+        </div>
+        <SkeletonTableRow columns={5} />
+        <SkeletonTableRow columns={5} />
+        <SkeletonTableRow columns={5} />
+      </div>
+    );
   }
-
   if (loadError) {
     return <div className={styles.page}>{loadError}</div>;
   }
