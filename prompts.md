@@ -417,3 +417,71 @@ rather than permanently locking an empty field.
 **Verified:** npm run build clean. Tested both paths live - a real
 invite link locks the email field with the hint shown; navigating to
 /accept-invite with no query param leaves it empty and editable.
+
+## 2026-08-04 — Fix: Billing upgrade buttons disabled (not just a toast)
+
+**Prompt:** Disable the Billing page's "Upgrade" buttons entirely
+rather than leaving them clickable with a "coming soon" toast, since
+plan upgrades aren't implemented yet.
+
+**Result:** Buttons now render as disabled with a "Coming Soon" label
+and a title/aria-label tooltip explaining why - same convention
+already used for the Header's notification bell. Removed the now-
+unused handleUpgradeClick handler and useToast import/usage.
+
+**Changes made:** src/pages/billing/Billing.tsx.
+
+**Verified:** npm run build clean. Tested live - non-current-plan
+cards show a disabled "Coming Soon" button instead of a clickable
+"Upgrade" button.
+
+## 2026-08-04 — Fix: renamed "Danger Zone" to "Delete/Deactivate Account"
+
+**Prompt:** Rename the Settings section label from "Danger Zone" to
+"Delete/Deactivate Account" - clearer, more descriptive labeling.
+No functional change - the underlying deactivate/reactivate logic
+and internal 'danger' section id are untouched.
+
+**Changes made:** src/pages/settings/Settings.tsx (nav label + card
+heading text only).
+
+**Verified:** npm run build clean. Tested live - Settings sidebar nav
+and card heading both show the new label.
+
+## 2026-08-04 — Feature: Currency and Timezone dropdowns in Settings
+
+**Prompt:** Replace free-text Currency/Timezone inputs in Business
+Profile with dropdowns - too many valid options to type correctly by
+hand.
+
+**Result:** Used Intl.supportedValuesOf('currency') and ('timeZone')
+- real, standard, zero-maintenance lists built into the browser,
+rather than a hand-curated list that would be incomplete or go stale.
+Falls back to a small safe list on older browsers without support.
+Defensive guard: if a business's saved value somehow isn't in the
+standard list, it's still shown as a selectable option rather than
+silently changing on open.
+
+**Changes made:** src/pages/settings/Settings.tsx.
+
+**Verified:** npm run build clean. Tested live - both fields render
+as dropdowns with the business's current values pre-selected
+correctly, saving still works.
+
+## 2026-08-04 — Feature: Notification bell shows a styled hover tooltip
+
+**Prompt:** Notification bell should show "Coming soon" on hover with
+proper styling, not rely on the browser's native title attribute
+tooltip (slow to appear, inconsistent styling, unreliable for
+accessibility).
+
+**Result:** Wrapped the bell button in a positioned container with a
+custom CSS tooltip that appears immediately on hover, styled to match
+the app's visual language. Kept aria-label for screen readers since
+native title tooltips aren't reliably announced anyway.
+
+**Changes made:** src/components/layout/Header.tsx,
+src/components/layout/Header.module.css.
+
+**Verified:** npm run build clean. Tested live - hovering the bell
+shows the styled tooltip immediately.

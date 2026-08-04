@@ -118,3 +118,33 @@
     display: flex;
   }
 }
+
+.notificationWrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.notificationTooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--color-heading);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.notificationWrapper:hover .notificationTooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}

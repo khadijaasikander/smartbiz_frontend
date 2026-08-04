@@ -16,6 +16,26 @@ function extractFirstError(data: unknown): string | null {
   return Array.isArray(first) ? String(first[0]) : String(first);
 }
 
+// Intl.supportedValuesOf gives real, standard values with zero
+// maintenance — safer than hand-curating a list that's either
+// incomplete or goes stale. Falls back to a small safe list if the
+// browser doesn't support it (older Safari/Firefox versions).
+function getCurrencyOptions(): string[] {
+  try {
+    return Intl.supportedValuesOf('currency');
+  } catch {
+    return ['PKR', 'USD', 'GBP', 'EUR', 'INR', 'AED', 'SAR'];
+  }
+}
+
+function getTimezoneOptions(): string[] {
+  try {
+    return Intl.supportedValuesOf('timeZone');
+  } catch {
+    return ['Asia/Karachi', 'Asia/Dubai', 'Asia/Kolkata', 'Europe/London', 'America/New_York'];
+  }
+}
+
 export default function Settings() {
   const { user, business, refreshUser, logout } = useAuth();
   const { showToast } = useToast();
@@ -23,6 +43,11 @@ export default function Settings() {
 
   const canManageBusiness = user?.role === 'owner' || user?.role === 'admin';
   const isOwner = user?.role === 'owner';
+
+  // Computed once — these lists never change during the component's
+  // life, so no need to recompute on every render.
+  const currencyOptions = useState(getCurrencyOptions)[0];
+  const timezoneOptions = useState(getTimezoneOptions)[0];
 
   // ---- Business Profile ----
   const [bizName, setBizName] = useState('');
@@ -172,7 +197,7 @@ export default function Settings() {
     { id: 'profile', label: 'Your Profile', icon: UserIcon },
     { id: 'security', label: 'Security', icon: Lock },
     { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'danger', label: 'Danger Zone', icon: AlertTriangle },
+    { id: 'danger', label: 'Delete/Deactivate Account', icon: AlertTriangle },
   ];
 
   return (
@@ -218,21 +243,39 @@ export default function Settings() {
                 <div className={styles.fieldRow}>
                   <div className={styles.field}>
                     <label className={styles.label}>Currency</label>
-                    <input
+                    <select
                       className={styles.input}
                       value={bizCurrency}
                       onChange={(e) => setBizCurrency(e.target.value)}
                       disabled={!canManageBusiness || bizSaving}
-                    />
+                    >
+                      {!currencyOptions.includes(bizCurrency) && bizCurrency && (
+                        <option value={bizCurrency}>{bizCurrency}</option>
+                      )}
+                      {currencyOptions.map((code) => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label}>Timezone</label>
-                    <input
+                    <select
                       className={styles.input}
                       value={bizTimezone}
                       onChange={(e) => setBizTimezone(e.target.value)}
                       disabled={!canManageBusiness || bizSaving}
-                    />
+                    >
+                      {!timezoneOptions.includes(bizTimezone) && bizTimezone && (
+                        <option value={bizTimezone}>{bizTimezone}</option>
+                      )}
+                      {timezoneOptions.map((tz) => (
+                        <option key={tz} value={tz}>
+                          {tz}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 {bizError && <div className={styles.errorText}>{bizError}</div>}
@@ -345,7 +388,7 @@ export default function Settings() {
 
           {activeSection === 'danger' && (
             <div className={styles.card}>
-              <h2 className={styles.cardTitle}>Danger Zone</h2>
+              <h2 className={styles.cardTitle}>Delete/Deactivate Account</h2>
               {!isOwner ? (
                 <div className={styles.readOnlyNote}>Only the business owner can access this section.</div>
               ) : business?.isActive ? (
