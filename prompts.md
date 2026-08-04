@@ -340,3 +340,35 @@ Billing.module.css (new), src/types/index.ts (CurrentPlanResponse,
 PlanUsageItem), src/config/navigation.ts, src/App.tsx.
 
 **Verified:** npm run build clean.
+
+## 2026-08-03 — Fix: sidebar scrolled away with page content on any tall page
+
+**Prompt:** On every page with enough content to scroll, the sidebar's
+dark background would run out partway down, leaving blank page
+background beneath it - sidebar should stay fixed, only the content
+area should scroll.
+
+**Root cause:** AppShell.module.css's .shell only had min-height: 100vh
+(not a locked height + overflow: hidden), so the whole shell grew to
+match tall page content rather than staying pinned to one viewport.
+Sidebar.module.css's .sidebar had a hardcoded height: 100vh, which ran
+out once .shell grew past one viewport's height - confirmed via
+DevTools: .shell's computed height was 1226px on Dashboard while
+Sidebar stayed locked at ~900px (100vh), leaving ~300px of blank
+background visible below it.
+
+**Fix:** .shell now uses height: 100vh + overflow: hidden (a real
+locked container instead of min-height). Sidebar's height changed
+from 100vh to 100% - now fills whatever .shell's actual height is via
+normal flex stretch, rather than assuming .shell always equals the
+viewport. .content's existing overflow-y: auto now finally creates a
+real internal scrollbar instead of letting the whole document grow
+taller than the viewport. Mobile's position: fixed sidebar override
+(untouched) is unaffected since it anchors to the viewport directly.
+
+**Changes made:** src/components/layout/AppShell.module.css,
+src/components/layout/Sidebar.module.css.
+
+**Verified:** Tested live on Billing (long page) and Dashboard -
+sidebar background now stays full-height and visually fixed
+regardless of scroll position, only the content area scrolls.
