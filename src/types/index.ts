@@ -82,7 +82,6 @@ export type StockStatus = 'out_of_stock' | 'low_stock' | 'in_stock';
 export interface Product {
   id: number;
   name: string;
-  sku: string;
   category: number;
   categoryName?: string;
   costPrice: string;

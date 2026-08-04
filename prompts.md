@@ -467,3 +467,20 @@ silently changing on open.
 **Verified:** npm run build clean. Tested live - both fields render
 as dropdowns with the business's current values pre-selected
 correctly, saving still works.
+
+## 2026-08-04 — Feature: removed SKU field from Product forms/display
+
+**Prompt:** Remove SKU from the Add/Edit Product form and product
+card display, matching the backend removal.
+
+**Result:** Removed sku from ProductFormState, EMPTY_FORM,
+openEditDrawer, the create/edit payload, validation message, the
+product card's SKU line, and the form's SKU input field. Removed
+sku from the Product type.
+
+**Changes made:** src/pages/inventory/Inventory.tsx,
+src/types/index.ts.
+
+**Verified:** npm run build clean. Tested live - Add/Edit Product
+form no longer shows SKU, product cards no longer display it,
+creating a product succeeds without it.

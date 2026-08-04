@@ -32,7 +32,6 @@ const STOCK_BADGE_LABEL: Record<StockStatus, string> = {
 
 interface ProductFormState {
   name: string;
-  sku: string;
   category: string;
   costPrice: string;
   sellPrice: string;
@@ -41,7 +40,6 @@ interface ProductFormState {
 
 const EMPTY_FORM: ProductFormState = {
   name: '',
-  sku: '',
   category: '',
   costPrice: '',
   sellPrice: '',
@@ -115,7 +113,6 @@ export default function Inventory() {
     setEditingProduct(product);
     setForm({
       name: product.name,
-      sku: product.sku,
       category: String(product.category),
       costPrice: String(product.costPrice),
       sellPrice: String(product.sellPrice),
@@ -129,7 +126,7 @@ export default function Inventory() {
     e.preventDefault();
     setFormError(null);
 
-    if (!form.name.trim() || !form.sku.trim() || !form.category) {
+    if (!form.name.trim() || !form.category) {
       setFormError('Name, SKU, and category are required.');
       return;
     }
@@ -139,7 +136,6 @@ export default function Inventory() {
     // (cost_price, sell_price, reorder_threshold) before hitting DRF.
     const payload = {
       name: form.name.trim(),
-      sku: form.sku.trim(),
       category: Number(form.category),
       costPrice: form.costPrice || '0',
       sellPrice: form.sellPrice || '0',
@@ -309,7 +305,6 @@ export default function Inventory() {
               <div className={styles.cardHeader}>
                 <div>
                   <div className={styles.productName}>{product.name}</div>
-                  <div className={styles.sku}>{product.sku}</div>
                 </div>
                 <Badge variant={STOCK_BADGE_VARIANT[product.stockStatus]}>
                   {STOCK_BADGE_LABEL[product.stockStatus]}
@@ -361,17 +356,7 @@ export default function Inventory() {
               placeholder="Cappuccino"
             />
           </div>
-
-          <div className={styles.formField}>
-            <label className={styles.formLabel}>SKU</label>
-            <input
-              className={styles.formInput}
-              value={form.sku}
-              onChange={(e) => setForm((prev) => ({ ...prev, sku: e.target.value }))}
-              placeholder="BEV-001"
-            />
-          </div>
-
+          
           <div className={styles.formField}>
             <label className={styles.formLabel}>Category</label>
             <select
