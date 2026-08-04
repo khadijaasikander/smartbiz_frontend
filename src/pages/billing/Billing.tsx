@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { CreditCard, Check } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
-import { useToast } from '../../context/ToastContext';
 import type { CurrentPlanResponse, PlanTier } from '../../types';
 import styles from './Billing.module.css';
 
@@ -43,7 +42,6 @@ function usagePercent(item: { used: number; limit: number | null }): number {
 }
 
 export default function Billing() {
-  const { showToast } = useToast();
   const [data, setData] = useState<CurrentPlanResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -70,9 +68,6 @@ export default function Billing() {
     loadPlan();
   }, [loadPlan]);
 
-  function handleUpgradeClick() {
-    showToast('Plan upgrades are coming soon.', 'error');
-  }
 
   if (isLoading) {
     return <div className={styles.page}>Loading billing information...</div>;
@@ -141,8 +136,13 @@ export default function Billing() {
             {tier.tier === data.subscription.plan ? (
               <div className={styles.currentBadge}>Current Plan</div>
             ) : (
-              <button className={styles.upgradeButton} onClick={handleUpgradeClick}>
-                Upgrade
+              <button
+                className={styles.upgradeButton}
+                disabled
+                title="Plan upgrades are coming soon"
+                aria-label="Plan upgrades are coming soon"
+              >
+                Coming Soon
               </button>
             )}
           </div>

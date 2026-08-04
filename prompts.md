@@ -417,3 +417,20 @@ rather than permanently locking an empty field.
 **Verified:** npm run build clean. Tested both paths live - a real
 invite link locks the email field with the hint shown; navigating to
 /accept-invite with no query param leaves it empty and editable.
+
+## 2026-08-04 — Fix: Billing upgrade buttons disabled (not just a toast)
+
+**Prompt:** Disable the Billing page's "Upgrade" buttons entirely
+rather than leaving them clickable with a "coming soon" toast, since
+plan upgrades aren't implemented yet.
+
+**Result:** Buttons now render as disabled with a "Coming Soon" label
+and a title/aria-label tooltip explaining why - same convention
+already used for the Header's notification bell. Removed the now-
+unused handleUpgradeClick handler and useToast import/usage.
+
+**Changes made:** src/pages/billing/Billing.tsx.
+
+**Verified:** npm run build clean. Tested live - non-current-plan
+cards show a disabled "Coming Soon" button instead of a clickable
+"Upgrade" button.
