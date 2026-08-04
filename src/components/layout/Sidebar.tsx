@@ -65,9 +65,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className={styles.userSection}>
           <div className={styles.avatar}>{initials}</div>
           <div className={styles.userInfo}>
-            <div className={styles.userName}>
+          <div className={styles.userName}>
               {user?.firstName} {user?.lastName}
             </div>
+            {user?.username && <div className={styles.userHandle}>@{user.username}</div>}
             {/* Removed hardcoded "Free plan" — it lied to Pro/Enterprise
                 customers. Restore once real subscription data is fetched. */}
           </div>

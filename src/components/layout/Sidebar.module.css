@@ -91,6 +91,14 @@
   text-overflow: ellipsis;
 }
 
+.userHandle {
+  color: #a3a1b5;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .logoutButton {
   background: none;
   border: none;

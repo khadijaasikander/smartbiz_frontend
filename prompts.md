@@ -531,3 +531,22 @@ was going to be checking GET /api/auth/me/ timing precisely, but
 initial local measurements didn't reproduce the reported severity -
 needs a fresh diagnostic pass.
 
+## 2026-08-04 — Feature: Sidebar shows username below name
+
+**Prompt:** "Username not syncing to sidebar" turned out not to be a
+sync bug - Sidebar never displayed username anywhere at all, only
+firstName/lastName. Added a small @username display since that's
+genuinely useful and was the actual gap.
+
+**Result:** Sidebar now shows "@username" in muted small text below
+the name, only when user.username is set (it's optional). This also
+validates the existing refreshUser()->AuthContext->Sidebar re-render
+chain works correctly, since the new field updates immediately after
+saving in Settings.
+
+**Changes made:** src/components/layout/Sidebar.tsx,
+Sidebar.module.css.
+
+**Verified:** npm run build clean. Tested live - setting a username in
+Settings shows "@username" in the sidebar immediately after save;
+clearing it back to empty removes the line cleanly.
