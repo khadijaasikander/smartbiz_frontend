@@ -709,3 +709,16 @@ Insights banner at the top of Expenses, loading every time the page opens: perio
 
 **Changes made:**
 Expenses.tsx — separate loading states for stats vs narrative, period toggle, filters applied via useMemo over the existing expense list (no new list endpoint needed). Also fixed an unrelated bug found during testing: Recharts' pie-chart hover showed a stray black focus-outline box (a known Recharts accessibility-outline quirk, not specific to this codebase) — suppressed via a scoped :global() CSS override in Expenses.module.css, keyboard focus behavior left untouched.
+
+## Aug 5 — Login/Register OTP UI: Reassuring Copy
+
+**Prompt:**
+Login, Register, and Verify OTP sometimes took noticeably longer than other times, and the UI just said "Logging in..."/"Registering..." with no context — enhance so it's clearer what's happening (e.g. "OTP sent, you'll receive it soon") and investigate the inconsistent timing itself.
+
+**Result:**
+Root cause was on the backend — response time was tied directly to SendGrid's variable API latency, since the email send happened synchronously before the response returned. Fixed there (see backend prompts.md) via a background thread, so response times are now consistently fast rather than randomly slow.
+
+On the frontend, added reassuring copy to match the now-fast-but-still-not-instant wait: Login's submit button reads "Sending your code..." instead of a bare "Logging in...", with a short hint line underneath explaining what's happening. VerifyOTP shows a temporary "your code is on its way, usually within a few seconds — check spam if not" banner on page load, which fades out after 20 seconds once the email has almost certainly arrived, and updates to a clearer resend confirmation message.
+
+**Changes made:**
+Login.tsx/Login.module.css — button copy + loadingHint text under the submit button while isLoading. VerifyOTP.tsx/VerifyOTP.module.css — showArrivalHint state (auto-dismisses via setTimeout), arrivalHint banner, updated resend success message copy. Still need to apply the same treatment to Register.tsx — not yet shared in this conversation.
