@@ -262,3 +262,44 @@
   background: var(--color-lavender-light);
   color: var(--color-primary);
 }
+
+.categoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1.5rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.categoryListRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-size: 0.9rem;
+}
+
+.categoryGlobalTag {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-secondary);
+  background: var(--color-bg-page);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+}
+
+.categoryDeleteButton {
+  background: none;
+  border: none;
+  color: var(--color-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+}
+
+.categoryDeleteButton:hover {
+  color: var(--color-danger);
+}
