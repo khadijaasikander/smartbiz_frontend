@@ -31,6 +31,16 @@ const STOCK_BADGE_LABEL: Record<StockStatus, string> = {
   out_of_stock: 'Out of Stock',
 };
 
+// Mirrors the backend's stock-status logic so the badge updates
+// immediately after a stock adjustment, without waiting on a refetch.
+// ⚠️ Keep this boundary rule in sync with apps/inventory/models.py —
+// if the backend changes its threshold comparison, update here too.
+function computeStockStatus(stock: number, reorderThreshold: number): StockStatus {
+  if (stock <= 0) return 'out_of_stock';
+  if (stock <= reorderThreshold) return 'low_stock';
+  return 'in_stock';
+}
+
 interface ProductFormState {
   name: string;
   category: string;
@@ -218,7 +228,13 @@ export default function Inventory() {
       });
       setProducts((prev) =>
         prev.map((p) =>
-          p.id === adjustingProduct.id ? { ...p, currentStockCached: data.newStock } : p
+          p.id === adjustingProduct.id
+            ? {
+                ...p,
+                currentStockCached: data.newStock,
+                stockStatus: computeStockStatus(data.newStock, p.reorderThreshold),
+              }
+            : p
         )
       );
       showToast(`Stock updated — ${data.newStock} units now in stock.`);

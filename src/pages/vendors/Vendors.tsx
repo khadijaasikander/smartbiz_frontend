@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin, Tag } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import { Drawer } from '../../components/ui/Drawer';
@@ -42,7 +42,7 @@ interface VpFormState {
 const EMPTY_VP_FORM: VpFormState = {
   product: '',
   supplyPrice: '',
-  leadTimeDays: '7',
+  leadTimeDays: '',
   isPreferred: false,
 };
 
@@ -182,7 +182,6 @@ export default function Vendors() {
       setVendorProducts((prev) => [...prev, data]);
       setVpForm(EMPTY_VP_FORM);
       showToast('Added to price list.');
-      setSelectedVendor(null);
     } catch (err) {
       const axiosErr = err as AxiosError<Record<string, string[]>>;
       const firstError = axiosErr.response?.data
@@ -287,6 +286,16 @@ export default function Vendors() {
                   <span className={styles.metaRow}><MapPin size={13} /> {vendor.address}</span>
                 )}
               </div>
+
+              <button
+                className={styles.priceListButton}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDetailDrawer(vendor);
+                }}
+              >
+                <Tag size={14} /> Manage Products
+              </button>
             </div>
           ))}
         </div>
@@ -381,7 +390,7 @@ export default function Vendors() {
             </div>
 
             <div className={styles.detailSection}>
-              <div className={styles.sectionTitle}>Price List</div>
+              <div className={styles.sectionTitle}>Products & Pricing</div>
 
               {isLoadingVp && <div className={styles.muted}>Loading...</div>}
 
@@ -410,33 +419,51 @@ export default function Vendors() {
                 ))}
 
               <form onSubmit={handleAddVendorProduct} className={styles.vpForm}>
-                <select
-                  className={styles.formInput}
-                  value={vpForm.product}
-                  onChange={(e) => setVpForm((prev) => ({ ...prev, product: e.target.value }))}
-                >
-                  <option value="">Select a product...</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={String(p.id)}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className={styles.formInput}
-                  type="number"
-                  step="0.01"
-                  placeholder="Supply price (PKR)"
-                  value={vpForm.supplyPrice}
-                  onChange={(e) => setVpForm((prev) => ({ ...prev, supplyPrice: e.target.value }))}
-                />
-                <input
-                  className={styles.formInput}
-                  type="number"
-                  placeholder="Lead time (days)"
-                  value={vpForm.leadTimeDays}
-                  onChange={(e) => setVpForm((prev) => ({ ...prev, leadTimeDays: e.target.value }))}
-                />
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
+                    Product<span className="required-mark">*</span>
+                  </label>
+                  <select
+                    className={styles.formInput}
+                    value={vpForm.product}
+                    onChange={(e) => setVpForm((prev) => ({ ...prev, product: e.target.value }))}
+                    required
+                  >
+                    <option value="">Select a product...</option>
+                    {products.map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>
+                    Supply Price (PKR)<span className="required-mark">*</span>
+                  </label>
+                  <input
+                    className={styles.formInput}
+                    type="number"
+                    step="0.01"
+                    placeholder="e.g. 450.00"
+                    value={vpForm.supplyPrice}
+                    onChange={(e) => setVpForm((prev) => ({ ...prev, supplyPrice: e.target.value }))}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>Lead Time (days)</label>
+                  <input
+                    className={styles.formInput}
+                    type="number"
+                    placeholder="e.g. 7"
+                    value={vpForm.leadTimeDays}
+                    onChange={(e) => setVpForm((prev) => ({ ...prev, leadTimeDays: e.target.value }))}
+                  />
+                </div>
+
                 <label className={styles.checkboxLabel}>
                   <input
                     type="checkbox"
