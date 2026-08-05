@@ -733,3 +733,16 @@ Removed the disabled={!!editingPO} guards on all item-row controls and the add/r
 
 **Changes made:**
 PurchaseOrders.tsx — removed disabled attributes from item-row inputs/selects/buttons, added items to the PATCH payload, added the productOptions memo. No CSS changes needed.
+
+## Aug 6 — Financial Summary (Frontend)
+
+**Prompt:**
+Frontend half of the Financial Summary page, plus a preview card on the main Dashboard.
+
+**Result:**
+New Financial Summary page (Revenue, COGS, Gross Profit, Expenses, Net Profit stat cards) with a Week/Month/All Time toggle, matching the Expenses page's existing period-toggle pattern. Route-gated via RequireRole (owner/admin), nav item added to Sidebar via config/navigation.ts, hidden entirely for other roles.
+
+Also added a "Financial Summary" preview card to the main Dashboard (Revenue + Net Profit for the current month, with a "View Full Summary" link) — fetched as its own independent request, not folded into the main dashboard stats call, so a slower financial computation never delays the rest of the Dashboard from rendering. Gated on user.role directly via useAuth() rather than relying on a side effect of a different endpoint's response shape.
+
+**Changes made:**
+New src/pages/finance/FinancialSummary.tsx + FinancialSummary.module.css. App.tsx — new /financial-summary route wrapped in RequireRole. config/navigation.ts — new nav item between AI Assistant and Billing. Dashboard.tsx/Dashboard.module.css — new financial preview card, independently loaded and gated.

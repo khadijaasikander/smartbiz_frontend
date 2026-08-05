@@ -10,6 +10,7 @@ import {
   Sparkles,
   Settings,
   CreditCard,
+  DollarSign,
 } from 'lucide-react';
 import type { UserRole } from '../types';
 
@@ -33,7 +34,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/orders', label: 'Orders', icon: ShoppingBag },
   { to: '/expenses', label: 'Expenses', icon: Receipt, requiresRole: ['owner', 'admin'] },
   { to: '/users', label: 'Users', icon: UsersIcon },
- { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles, requiresRole: ['owner', 'admin'] },
+  { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles, requiresRole: ['owner', 'admin'] },
+  { to: '/financial-summary', label: 'Financial Summary', icon: DollarSign, requiresRole: ['owner', 'admin'] },
   { to: '/billing', label: 'Billing', icon: CreditCard, requiresRole: ['owner'] },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
