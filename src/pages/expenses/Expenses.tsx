@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Pencil, Trash2, Sparkles } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react';
+import { Plus, Pencil, Trash2, Sparkles, TrendingUp, TrendingDown } from 'lucide-react';
 import { AxiosError } from 'axios';
 import {
   PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
@@ -50,6 +50,10 @@ const CATEGORY_COLORS: Record<string, string> = {
   other: '#d4c8fa',
 };
 
+type DateRangeFilter = 'this_week' | 'this_month' | 'last_30_days' | 'all_time';
+type AiFilter = 'all' | 'ai_only' | 'manual_only';
+type InsightsPeriod = 'week' | 'month';
+
 interface ExpenseFormState {
   amount: string;
   category: string;
@@ -64,12 +68,68 @@ const EMPTY_FORM: ExpenseFormState = {
   incurredAt: new Date().toISOString().slice(0, 10),
 };
 
+interface InsightsTopCategory {
+  category: string;
+  label: string;
+  total: string;
+}
+
+interface InsightsStats {
+  period: InsightsPeriod;
+  thisTotal: string;
+  lastTotal: string;
+  pctChange: number | null;
+  topCategory: InsightsTopCategory | null;
+  expenseCount: number;
+}
+
+interface InsightsResponse {
+  stats: InsightsStats;
+}
+
+function isInDateRange(dateStr: string, range: DateRangeFilter): boolean {
+  if (range === 'all_time') return true;
+
+  const date = new Date(dateStr);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  date.setHours(0, 0, 0, 0);
+
+  if (range === 'this_week') {
+    const dayOfWeek = today.getDay();
+    // getDay(): 0=Sunday..6=Saturday — normalize so Monday starts the week.
+    const daysSinceMonday = (dayOfWeek + 6) % 7;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - daysSinceMonday);
+    return date >= monday && date <= today;
+  }
+
+  if (range === 'this_month') {
+    return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
+  }
+
+  // last_30_days
+  const thirtyDaysAgo = new Date(today);
+  thirtyDaysAgo.setDate(today.getDate() - 30);
+  return date >= thirtyDaysAgo && date <= today;
+}
+
 export default function Expenses() {
   const { showToast } = useToast();
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [insights, setInsights] = useState<InsightsResponse | null>(null);
+  const [isLoadingInsights, setIsLoadingInsights] = useState(true);
+  const [narrative, setNarrative] = useState<string | null>(null);
+  const [isLoadingNarrative, setIsLoadingNarrative] = useState(false);
+  const [insightsPeriod, setInsightsPeriod] = useState<InsightsPeriod>('month');
+
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>('all_time');
+  const [aiFilter, setAiFilter] = useState<AiFilter>('all');
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -98,9 +158,55 @@ export default function Expenses() {
     }
   }, []);
 
+  // Stats load fast (DB only) and render the banner immediately.
+  const loadInsights = useCallback(async (period: InsightsPeriod) => {
+    setIsLoadingInsights(true);
+    try {
+      const { data } = await api.get(`/expenses/insights/?period=${period}`);
+      setInsights(data);
+    } catch {
+      // Non-fatal — banner just doesn't render. The rest of the page
+      // (list, chart, add/edit) works fine without it.
+      setInsights(null);
+    } finally {
+      setIsLoadingInsights(false);
+    }
+  }, []);
+
+  // Narrative is the slow part (Gemini call) — fetched separately so
+  // it never delays the stats above from showing. Failure here is
+  // silent: the banner just shows numbers with no sentence.
+  const loadNarrative = useCallback(async (period: InsightsPeriod) => {
+    setIsLoadingNarrative(true);
+    setNarrative(null);
+    try {
+      const { data } = await api.get(`/expenses/insights/narrative/?period=${period}`);
+      setNarrative(data.narrative);
+    } catch {
+      setNarrative(null);
+    } finally {
+      setIsLoadingNarrative(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    loadInsights(insightsPeriod);
+    loadNarrative(insightsPeriod);
+  }, [loadInsights, loadNarrative, insightsPeriod]);
+
+  const filteredExpenses = useMemo(() => {
+    return expenses.filter((e) => {
+      if (categoryFilter !== 'all' && e.category !== categoryFilter) return false;
+      if (aiFilter === 'ai_only' && !e.isAiCategorized) return false;
+      if (aiFilter === 'manual_only' && e.isAiCategorized) return false;
+      if (!isInDateRange(e.incurredAt, dateRangeFilter)) return false;
+      return true;
+    });
+  }, [expenses, categoryFilter, aiFilter, dateRangeFilter]);
 
   function openAddDrawer() {
     setEditingExpense(null);
@@ -113,10 +219,6 @@ export default function Expenses() {
     setEditingExpense(expense);
     setForm({
       amount: expense.amount,
-      // Always pre-filled with the actual category on edit — the
-      // "let AI suggest" option only applies to creation, since the
-      // backend's auto-categorization logic lives in perform_create,
-      // not perform_update.
       category: expense.category,
       description: expense.description,
       incurredAt: expense.incurredAt,
@@ -141,8 +243,6 @@ export default function Expenses() {
     setIsSaving(true);
     try {
       if (editingExpense) {
-        // Editing always sends category explicitly — no AI
-        // auto-categorization path on update.
         const { data } = await api.patch(`/expenses/${editingExpense.id}/`, {
           amount: form.amount,
           category: form.category,
@@ -152,10 +252,6 @@ export default function Expenses() {
         setExpenses((prev) => prev.map((exp) => (exp.id === data.id ? data : exp)));
         showToast('Expense updated.');
       } else {
-        // Category is only included if the person actually chose one —
-        // leaving the KEY out entirely (not just empty string) is what
-        // lets the backend's Ollama auto-categorization kick in from the
-        // description instead.
         const payload: Record<string, unknown> = {
           amount: form.amount,
           description: form.description.trim(),
@@ -175,6 +271,8 @@ export default function Expenses() {
         }
       }
       setDrawerOpen(false);
+      loadInsights(insightsPeriod);
+      loadNarrative(insightsPeriod);
     } catch (err) {
       const axiosErr = err as AxiosError<Record<string, string[]>>;
       setFormError(extractFirstError(axiosErr.response?.data) || 'Could not save expense.');
@@ -195,6 +293,8 @@ export default function Expenses() {
       setExpenses((prev) => prev.filter((e) => e.id !== pendingDelete.id));
       showToast('Expense deleted.');
       setPendingDelete(null);
+      loadInsights(insightsPeriod);
+      loadNarrative(insightsPeriod);
     } catch {
       showToast('Could not delete expense.', 'error');
       setPendingDelete(null);
@@ -204,13 +304,13 @@ export default function Expenses() {
   }
 
   const chartData = CATEGORY_OPTIONS.map((opt) => {
-    const total = expenses
+    const total = filteredExpenses
       .filter((e) => e.category === opt.value)
       .reduce((sum, e) => sum + Number(e.amount), 0);
     return { name: opt.label, value: total, category: opt.value };
   }).filter((entry) => entry.value > 0);
 
-  const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+  const totalSpent = filteredExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   if (isLoading) {
     return (
@@ -234,81 +334,197 @@ export default function Expenses() {
         </button>
       </div>
 
+      {isLoadingInsights && <div className={styles.insightBanner}>Loading insights...</div>}
+
+      {!isLoadingInsights && insights && insights.stats.expenseCount > 0 && (
+        <div className={styles.insightBanner}>
+          <div className={styles.insightBannerHeader}>
+            <div className={styles.periodToggleGroup}>
+              <button
+                className={`${styles.periodToggleButton} ${insightsPeriod === 'week' ? styles.periodToggleButtonActive : ''}`}
+                onClick={() => setInsightsPeriod('week')}
+              >
+                This Week
+              </button>
+              <button
+                className={`${styles.periodToggleButton} ${insightsPeriod === 'month' ? styles.periodToggleButtonActive : ''}`}
+                onClick={() => setInsightsPeriod('month')}
+              >
+                This Month
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.insightStatsRow}>
+            <div className={styles.insightStat}>
+              <span className={styles.insightStatLabel}>
+                This {insightsPeriod === 'week' ? 'Week' : 'Month'}
+              </span>
+              <span className={styles.insightStatValue}>PKR {insights.stats.thisTotal}</span>
+            </div>
+            {insights.stats.pctChange !== null && (
+              <div className={styles.insightStat}>
+                <span className={styles.insightStatLabel}>
+                  vs Last {insightsPeriod === 'week' ? 'Week' : 'Month'}
+                </span>
+                <span
+                  className={`${styles.insightStatValue} ${
+                    insights.stats.pctChange >= 0 ? styles.trendUp : styles.trendDown
+                  }`}
+                >
+                  {insights.stats.pctChange >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                  {Math.abs(insights.stats.pctChange)}%
+                </span>
+              </div>
+            )}
+            {insights.stats.topCategory && (
+              <div className={styles.insightStat}>
+                <span className={styles.insightStatLabel}>Top Category</span>
+                <span className={styles.insightStatValue}>{insights.stats.topCategory.label}</span>
+              </div>
+            )}
+          </div>
+          {isLoadingNarrative && (
+            <div className={styles.insightNarrative}>
+              <Sparkles size={13} className={styles.narrativeSpinIcon} /> Generating insight...
+            </div>
+          )}
+          {!isLoadingNarrative && narrative && (
+            <div className={styles.insightNarrative}>
+              <Sparkles size={13} /> {narrative}
+            </div>
+          )}
+        </div>
+      )}
+
       {expenses.length === 0 ? (
         <div className={styles.emptyState}>
           No expenses logged yet. Click "Add Expense" to record your first one.
         </div>
       ) : (
-        <div className={styles.contentGrid}>
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <span>By Category</span>
-              <span className={styles.totalSpent}>PKR {totalSpent.toFixed(2)}</span>
+        <>
+          <div className={styles.filterRow}>
+            <select
+              className={styles.filterSelect}
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="all">All Categories</option>
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className={styles.filterSelect}
+              value={dateRangeFilter}
+              onChange={(e) => setDateRangeFilter(e.target.value as DateRangeFilter)}
+            >
+              <option value="all_time">All Time</option>
+              <option value="this_week">This Week</option>
+              <option value="this_month">This Month</option>
+              <option value="last_30_days">Last 30 Days</option>
+            </select>
+
+            <div className={styles.aiFilterGroup}>
+              <button
+                className={`${styles.aiFilterButton} ${aiFilter === 'all' ? styles.aiFilterButtonActive : ''}`}
+                onClick={() => setAiFilter('all')}
+              >
+                All
+              </button>
+              <button
+                className={`${styles.aiFilterButton} ${aiFilter === 'ai_only' ? styles.aiFilterButtonActive : ''}`}
+                onClick={() => setAiFilter('ai_only')}
+              >
+                <Sparkles size={12} /> AI-Categorized
+              </button>
+              <button
+                className={`${styles.aiFilterButton} ${aiFilter === 'manual_only' ? styles.aiFilterButtonActive : ''}`}
+                onClick={() => setAiFilter('manual_only')}
+              >
+                Manual
+              </button>
             </div>
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={60}
-                  outerRadius={90}
-                  paddingAngle={2}
-                >
-                  {chartData.map((entry) => (
-                    <Cell key={entry.category} fill={CATEGORY_COLORS[entry.category]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => `PKR ${Number(value).toFixed(2)}`} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
           </div>
 
-          <div className={styles.cardList}>
-            {expenses.map((expense) => (
-              <div key={expense.id} className={styles.expenseCard}>
-                <div className={styles.expenseMain}>
-                  <div className={styles.expenseTop}>
-                    <span
-                      className={styles.categoryDot}
-                      style={{ backgroundColor: CATEGORY_COLORS[expense.category] }}
-                    />
-                    <span className={styles.categoryLabel}>{expense.categoryDisplay}</span>
-                    {expense.isAiCategorized && (
-                      <span className={styles.aiTag} title="Category suggested by AI">
-                        <Sparkles size={11} /> AI
-                      </span>
-                    )}
-                  </div>
-                  {expense.description && (
-                    <div className={styles.expenseDescription}>{expense.description}</div>
-                  )}
-                  <div className={styles.expenseDate}>
-                    {new Date(expense.incurredAt).toLocaleDateString()}
-                  </div>
+          {filteredExpenses.length === 0 ? (
+            <div className={styles.emptyState}>No expenses match these filters.</div>
+          ) : (
+            <div className={styles.contentGrid}>
+              <div className={styles.chartCard}>
+                <div className={styles.chartHeader}>
+                  <span>By Category</span>
+                  <span className={styles.totalSpent}>PKR {totalSpent.toFixed(2)}</span>
                 </div>
-                <div className={styles.expenseRight}>
-                  <span className={styles.expenseAmount}>PKR {expense.amount}</span>
-                  <button
-                    className={styles.iconButton}
-                    onClick={() => openEditDrawer(expense)}
-                    aria-label="Edit expense"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    className={styles.iconButton}
-                    onClick={() => requestDelete(expense)}
-                    aria-label="Delete expense"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                <ResponsiveContainer width="100%" height={240}>
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={2}
+                    >
+                      {chartData.map((entry) => (
+                        <Cell key={entry.category} fill={CATEGORY_COLORS[entry.category]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value) => `PKR ${Number(value).toFixed(2)}`} />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
-            ))}
-          </div>
-        </div>
+
+              <div className={styles.cardList}>
+                {filteredExpenses.map((expense) => (
+                  <div key={expense.id} className={styles.expenseCard}>
+                    <div className={styles.expenseMain}>
+                      <div className={styles.expenseTop}>
+                        <span
+                          className={styles.categoryDot}
+                          style={{ backgroundColor: CATEGORY_COLORS[expense.category] }}
+                        />
+                        <span className={styles.categoryLabel}>{expense.categoryDisplay}</span>
+                        {expense.isAiCategorized && (
+                          <span className={styles.aiTag} title="Category suggested by AI">
+                            <Sparkles size={11} /> AI
+                          </span>
+                        )}
+                      </div>
+                      {expense.description && (
+                        <div className={styles.expenseDescription}>{expense.description}</div>
+                      )}
+                      <div className={styles.expenseDate}>
+                        {new Date(expense.incurredAt).toLocaleDateString()}
+                      </div>
+                    </div>
+                    <div className={styles.expenseRight}>
+                      <span className={styles.expenseAmount}>PKR {expense.amount}</span>
+                      <button
+                        className={styles.iconButton}
+                        onClick={() => openEditDrawer(expense)}
+                        aria-label="Edit expense"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        className={styles.iconButton}
+                        onClick={() => requestDelete(expense)}
+                        aria-label="Delete expense"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <Drawer

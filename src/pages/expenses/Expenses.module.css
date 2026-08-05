@@ -212,3 +212,161 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.insightBanner {
+  background: var(--color-lavender-light);
+  border-radius: var(--card-radius);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.insightStatsRow {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.insightStat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.insightStatLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-secondary);
+}
+
+.insightStatValue {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.trendUp {
+  color: var(--color-danger);
+}
+
+.trendDown {
+  color: var(--color-success);
+}
+
+.insightNarrative {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-border-purple);
+  font-size: 0.85rem;
+  color: var(--color-body);
+  line-height: 1.5;
+}
+
+.filterRow {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.filterSelect {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  background: white;
+  font-size: 0.85rem;
+  color: var(--color-body);
+}
+
+.aiFilterGroup {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  overflow: hidden;
+}
+
+.aiFilterButton {
+  padding: 0.55rem 0.9rem;
+  background: white;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.aiFilterButton:last-child {
+  border-right: none;
+}
+
+.aiFilterButtonActive {
+  background: var(--color-primary);
+  color: white;
+}
+
+.chartCard :global(.recharts-sector:focus),
+.chartCard :global(.recharts-pie-sector:focus),
+.chartCard :global(.recharts-wrapper *:focus) {
+  outline: none;
+}
+
+.chartCard :global(.recharts-sector:focus),
+.chartCard :global(.recharts-pie-sector:focus),
+.chartCard :global(.recharts-wrapper *:focus) {
+  outline: none;
+}
+
+.insightBannerHeader {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.6rem;
+}
+
+.periodToggleGroup {
+  display: flex;
+  border: 1px solid var(--color-border-purple);
+  border-radius: var(--btn-radius);
+  overflow: hidden;
+  background: white;
+}
+
+.periodToggleButton {
+  padding: 0.35rem 0.75rem;
+  background: white;
+  border: none;
+  border-right: 1px solid var(--color-border-purple);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.periodToggleButton:last-child {
+  border-right: none;
+}
+
+.periodToggleButtonActive {
+  background: var(--color-primary);
+  color: white;
+}
+
+.narrativeSpinIcon {
+  animation: narrativePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes narrativePulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
