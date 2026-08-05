@@ -136,3 +136,25 @@
   margin-bottom: 1rem;
   line-height: 1.4;
 }
+.brandLogo {
+  display: block;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-heading);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  margin-bottom: 1rem;
+}
+
+.iconCircle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-lavender-light);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+}

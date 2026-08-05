@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import styles from './VerifyOTP.module.css';
@@ -46,10 +47,6 @@ export default function VerifyOTP() {
   const resendMsLeft = resendAvailableAt - now;
   const resendOnCooldown = resendMsLeft > 0;
 
-  // The page has only just loaded — the code was likely still in
-  // flight (or just landing) when this rendered. This banner fades
-  // itself out after a short window rather than staying forever,
-  // since by then the email has almost certainly arrived.
   const [showArrivalHint, setShowArrivalHint] = useState(true);
   useEffect(() => {
     const timeout = setTimeout(() => setShowArrivalHint(false), 20000);
@@ -70,6 +67,11 @@ export default function VerifyOTP() {
   function handleKeyDown(index: number, e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Backspace' && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
+      return;
+    }
+    if (e.key === 'Enter' && !isVerifying && !isExpired) {
+      e.preventDefault();
+      handleSubmit();
     }
   }
 
@@ -129,6 +131,14 @@ export default function VerifyOTP() {
   return (
     <div className={styles.container}>
       <div className={styles.card}>
+        <Link to="/" className={styles.brandLogo}>
+          SmartBiz
+        </Link>
+
+        <div className={styles.iconCircle}>
+          <ShieldCheck size={22} />
+        </div>
+
         <h1 className={styles.heading}>Verify your email</h1>
         <p className={styles.subheading}>
           We sent a 6-digit code to <span className={styles.emailText}>{email || 'your email'}</span>

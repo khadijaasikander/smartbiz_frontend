@@ -746,3 +746,16 @@ Also added a "Financial Summary" preview card to the main Dashboard (Revenue + N
 
 **Changes made:**
 New src/pages/finance/FinancialSummary.tsx + FinancialSummary.module.css. App.tsx — new /financial-summary route wrapped in RequireRole. config/navigation.ts — new nav item between AI Assistant and Billing. Dashboard.tsx/Dashboard.module.css — new financial preview card, independently loaded and gated.
+
+## Aug 6 — VerifyOTP UI Polish
+
+**Prompt:**
+VerifyOTP page felt empty/unbranded compared to Login and Register — add SmartBiz branding. Also, pressing Enter while typing the code should submit, same as clicking Verify.
+
+**Result:**
+Added a "SmartBiz" logo (linked to the landing page) and a shield icon above the heading, matching the visual identity established on Login/Register. First attempt placed the logo as a sibling above the card, which broke — the page's .container isn't a centered flex column, so the logo rendered off to the side rather than aligned with the card. Fixed by moving the logo inside the card itself, so it inherits the card's own centered layout regardless of the outer container's behavior.
+
+Added an Enter-key handler on the OTP digit inputs — pressing Enter now submits immediately (guarded by the same isVerifying/isExpired checks as the Verify button), rather than requiring a click.
+
+**Changes made:**
+VerifyOTP.tsx — brandLogo Link + iconCircle added inside the card, handleKeyDown extended to check for Enter. VerifyOTP.module.css — .brandLogo, .iconCircle rules appended.
