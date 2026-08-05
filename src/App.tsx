@@ -3,6 +3,7 @@ import { AppShell } from './components/layout/AppShell';
 
 import Dashboard from './pages/dashboard/Dashboard';
 import { RequireRole } from './components/auth/RequiredRole';
+import Landing from './pages/marketing/Landing';
 import Register from './pages/auth/Register';
 import VerifyOTP from './pages/auth/VerifyOTP';
 import Login from './pages/auth/Login';
@@ -17,10 +18,21 @@ import AIAssistant from './pages/ai-assistant/AIAssistant';
 import Settings from './pages/settings/Settings';
 import Billing from './pages/billing/Billing';
 
+// A returning user with a live session shouldn't see marketing copy
+// every time they land on "/" — send them straight to their dashboard.
+// Only sessionStorage's access_token presence is checked here (no
+// validity check) — an expired/invalid token still gets caught by
+// AppShell's own auth check a moment later, same as any other route.
+function RootRoute() {
+  const hasToken = !!sessionStorage.getItem('access_token');
+  return hasToken ? <Navigate to="/dashboard" replace /> : <Landing />;
+}
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<RootRoute />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/verify-otp" element={<VerifyOTP />} />
@@ -66,7 +78,6 @@ function App() {
           <Route path="/settings" element={<Settings />} />
         </Route>
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>

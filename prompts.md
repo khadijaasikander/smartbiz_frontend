@@ -687,3 +687,14 @@ Chat now rehydrates from existing InsightReport rows on mount via a new GET /ai-
 
 **Changes made:**
 AIAssistant.tsx — added history fetch on mount, loading state, InsightReportHistoryItem type. No new model needed; reused InsightReport, which was already being written on every turn.
+
+## Aug 5 — Public Marketing Landing Page
+
+**Prompt:**
+Build a public marketing website (Home/Features/Pricing/About → Start for Free → Register) — a stretch item from the Tier 4 backlog, "wanted if time allows."
+
+**Result:**
+Built as a single scrollable page rather than four separate routed pages (Hero, Features, How It Works, Pricing, Footer as sections) — same content, far less build/test time, and standard for this scale of marketing site. Mounted at "/". Pricing figures pulled directly from the real PLAN_LIMITS values already in use for plan gating, not invented. Signature hero visual is a receipt-style panel showing a sample order, a low-stock flag, and an AI reorder suggestion — grounded in the actual product (cafés/salons/shops) rather than a generic dashboard screenshot or abstract gradient hero.
+
+**Changes made:**
+New src/pages/marketing/Landing.tsx + Landing.module.css. App.tsx: added a RootRoute wrapper at "/" that checks sessionStorage for an existing access_token — a returning logged-in user skips the marketing page and goes straight to /dashboard instead of seeing it on every visit. All other routing unchanged; "*" still falls through to /dashboard's existing auth-redirect behavior.
