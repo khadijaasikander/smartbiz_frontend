@@ -37,17 +37,9 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      // login() no longer issues tokens directly — every login now
-      // requires an OTP challenge first. It just calls the endpoint
-      // and hands back {otpRequired, email}; tokens get set later by
-      // VerifyOTP.tsx, exactly like the registration flow.
       const data = await login(identifier, password);
       navigate(`/verify-otp?email=${encodeURIComponent(data.email)}`);
     } catch (err) {
-      // Response bodies are camelCased by the api.ts interceptor —
-      // even error bodies, per the same transform. code/detail are
-      // already single words so unaffected; non_field_errors becomes
-      // nonFieldErrors.
       const axiosErr = err as AxiosError<{
         code?: string;
         detail?: string;
@@ -55,8 +47,6 @@ export default function Login() {
       }>;
       const data = axiosErr.response?.data;
 
-      // Branch on the machine-readable code, not exact wording — a
-      // future copy change to detail can no longer silently break this.
       if (data?.code === 'email_not_verified') {
         setUnverifiedEmail(identifier.includes('@') ? identifier : null);
         setApiError(data.detail ?? 'Please verify your email first');
@@ -140,8 +130,13 @@ export default function Login() {
             </div>
 
             <button type="submit" className={styles.submitButton} disabled={isLoading}>
-              {isLoading ? 'Logging in...' : 'Log In'}
+              {isLoading ? 'Sending your code...' : 'Log In'}
             </button>
+            {isLoading && (
+              <p className={styles.loadingHint}>
+                Checking your details and sending a verification code — this only takes a moment.
+              </p>
+            )}
           </form>
 
           <div className={styles.footerLink}>

@@ -698,3 +698,14 @@ Built as a single scrollable page rather than four separate routed pages (Hero, 
 
 **Changes made:**
 New src/pages/marketing/Landing.tsx + Landing.module.css. App.tsx: added a RootRoute wrapper at "/" that checks sessionStorage for an existing access_token — a returning logged-in user skips the marketing page and goes straight to /dashboard instead of seeing it on every visit. All other routing unchanged; "*" still falls through to /dashboard's existing auth-redirect behavior.
+
+## Aug 5 — Expenses AI Enhancement: Insights Banner + Filters
+
+**Prompt:**
+Same problem from the frontend side — the AI-categorized/manual split on each expense card existed but was never actually visible or filterable, so users had no reason to notice or trust the AI feature was doing anything.
+
+**Result:**
+Insights banner at the top of Expenses, loading every time the page opens: period totals, % change, top category, and a narrative sentence — stats render near-instantly, narrative fills in a moment later from its own request, so a slow AI call never blocks the fast numbers. Week/Month toggle switches both. Added real filters: category, date range (This Week/Month/Last 30 Days/All Time), and an AI-Categorized vs Manual toggle — this last one is the actual fix for "not used," since it makes the existing background categorization checkable for the first time instead of silently invisible.
+
+**Changes made:**
+Expenses.tsx — separate loading states for stats vs narrative, period toggle, filters applied via useMemo over the existing expense list (no new list endpoint needed). Also fixed an unrelated bug found during testing: Recharts' pie-chart hover showed a stray black focus-outline box (a known Recharts accessibility-outline quirk, not specific to this codebase) — suppressed via a scoped :global() CSS override in Expenses.module.css, keyboard focus behavior left untouched.

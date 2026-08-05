@@ -23,9 +23,6 @@ export default function VerifyOTP() {
   const email = searchParams.get('email') ?? '';
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
-  // Absolute deadlines, not accumulating counters — self-correcting
-  // after tab throttling or a page refresh, unlike setInterval-based
-  // decrementing which drifts and resets to 10:00 on every mount.
   const [expiresAt] = useState(() => Date.now() + OTP_DURATION_MS);
   const [resendAvailableAt, setResendAvailableAt] = useState(() => Date.now() + RESEND_COOLDOWN_MS);
   const [now, setNow] = useState(() => Date.now());
@@ -48,6 +45,16 @@ export default function VerifyOTP() {
 
   const resendMsLeft = resendAvailableAt - now;
   const resendOnCooldown = resendMsLeft > 0;
+
+  // The page has only just loaded — the code was likely still in
+  // flight (or just landing) when this rendered. This banner fades
+  // itself out after a short window rather than staying forever,
+  // since by then the email has almost certainly arrived.
+  const [showArrivalHint, setShowArrivalHint] = useState(true);
+  useEffect(() => {
+    const timeout = setTimeout(() => setShowArrivalHint(false), 20000);
+    return () => clearTimeout(timeout);
+  }, []);
 
   function handleDigitChange(index: number, value: string) {
     const digit = value.replace(/\D/g, '').slice(-1);
@@ -88,11 +95,6 @@ export default function VerifyOTP() {
       const { data } = await api.post('/auth/verify-otp/', { email, otpCode });
       sessionStorage.setItem('access_token', data.access);
       sessionStorage.setItem('refresh_token', data.refresh);
-      // Sync AuthContext's user/business state immediately — without
-      // this, navigating client-side to /dashboard shows a stale
-      // "not authenticated" state (AppShell bounces back to /login)
-      // until a full page reload, since setting sessionStorage alone
-      // doesn't update React state.
       await refreshUser();
       navigate('/dashboard');
     } catch (err) {
@@ -114,7 +116,8 @@ export default function VerifyOTP() {
       await api.post('/auth/resend-otp/', { email });
       setDigits(Array(OTP_LENGTH).fill(''));
       setResendAvailableAt(Date.now() + RESEND_COOLDOWN_MS);
-      setResendMessage('A new code has been sent to your email.');
+      setResendMessage('A new code is on its way — it should land within a few seconds.');
+      setShowArrivalHint(false);
       inputRefs.current[0]?.focus();
     } catch {
       setApiError('Could not resend code. Please try again.');
@@ -130,6 +133,13 @@ export default function VerifyOTP() {
         <p className={styles.subheading}>
           We sent a 6-digit code to <span className={styles.emailText}>{email || 'your email'}</span>
         </p>
+
+        {showArrivalHint && !apiError && !resendMessage && (
+          <div className={styles.arrivalHint}>
+            Your code is on its way — it usually arrives within a few seconds. Check your spam
+            folder if you don't see it shortly.
+          </div>
+        )}
 
         {apiError && <div className={styles.apiError}>{apiError}</div>}
         {resendMessage && !apiError && (
