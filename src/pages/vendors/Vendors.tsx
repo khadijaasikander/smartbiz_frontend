@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
-import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin, Tag } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin, Tag, ShoppingCart } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import { Drawer } from '../../components/ui/Drawer';
@@ -16,11 +17,18 @@ function extractList<T>(data: unknown): T[] {
   return [];
 }
 
+const COUNTRY_CODES = [
+  { code: '+971', label: 'UAE +971' },
+  { code: '+92', label: 'Pakistan +92' },
+  { code: '+91', label: 'India +91' },
+  { code: '+44', label: 'UK +44' },
+  { code: '+1', label: 'US/CA +1' },
+];
+
 interface VendorFormState {
   name: string;
   contactPerson: string;
   email: string;
-  phone: string;
   address: string;
 }
 
@@ -28,7 +36,6 @@ const EMPTY_VENDOR_FORM: VendorFormState = {
   name: '',
   contactPerson: '',
   email: '',
-  phone: '',
   address: '',
 };
 
@@ -48,6 +55,7 @@ const EMPTY_VP_FORM: VpFormState = {
 
 export default function Vendors() {
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -57,6 +65,8 @@ export default function Vendors() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [form, setForm] = useState<VendorFormState>(EMPTY_VENDOR_FORM);
+  const [phoneCountryCode, setPhoneCountryCode] = useState('+92');
+  const [phoneLocalNumber, setPhoneLocalNumber] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -93,6 +103,8 @@ export default function Vendors() {
   function openAddDrawer() {
     setEditingVendor(null);
     setForm(EMPTY_VENDOR_FORM);
+    setPhoneCountryCode('+92');
+    setPhoneLocalNumber('');
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -103,9 +115,18 @@ export default function Vendors() {
       name: vendor.name,
       contactPerson: vendor.contactPerson,
       email: vendor.email,
-      phone: vendor.phone,
       address: vendor.address,
     });
+
+    const matchedCode = COUNTRY_CODES.find((c) => vendor.phone.startsWith(c.code));
+    if (matchedCode) {
+      setPhoneCountryCode(matchedCode.code);
+      setPhoneLocalNumber(vendor.phone.slice(matchedCode.code.length).trim());
+    } else {
+      setPhoneCountryCode('+92');
+      setPhoneLocalNumber(vendor.phone);
+    }
+
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -119,16 +140,23 @@ export default function Vendors() {
       return;
     }
 
+    if (!phoneLocalNumber.trim()) {
+      setFormError('Phone number is required.');
+      return;
+    }
+
     setIsSaving(true);
+    const payload = {
+      ...form,
+      phone: `${phoneCountryCode}${phoneLocalNumber.trim()}`,
+    };
     try {
-      // form is already camelCase — request interceptor converts to
-      // snake_case before hitting the wire.
       if (editingVendor) {
-        const { data } = await api.patch(`/vendors/${editingVendor.id}/`, form);
+        const { data } = await api.patch(`/vendors/${editingVendor.id}/`, payload);
         setVendors((prev) => prev.map((v) => (v.id === data.id ? data : v)));
         showToast(`"${data.name}" updated.`);
       } else {
-        const { data } = await api.post('/vendors/', form);
+        const { data } = await api.post('/vendors/', payload);
         setVendors((prev) => [data, ...prev]);
         showToast(`"${data.name}" added.`);
       }
@@ -201,6 +229,13 @@ export default function Vendors() {
     } catch {
       showToast('Could not remove this item.', 'error');
     }
+  }
+
+  function handleCreatePoFromRow(vp: VendorProduct) {
+    // Only IDs travel in the URL — PurchaseOrders.tsx re-resolves the
+    // actual vendor/product/price from its own freshly-loaded data,
+    // never trusting a name or price carried in a query param.
+    navigate(`/purchase-orders?vendorId=${vp.vendor}&productId=${vp.product}`);
   }
 
   function requestDelete(vendor: Vendor) {
@@ -346,12 +381,26 @@ export default function Vendors() {
             <label className={styles.formLabel}>
               Phone<span className="required-mark">*</span>
             </label>
-            <input
-              className={styles.formInput}
-              value={form.phone}
-              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-              required
-            />
+            <div className={styles.phoneInputRow}>
+              <select
+                className={styles.phoneCodeSelect}
+                value={phoneCountryCode}
+                onChange={(e) => setPhoneCountryCode(e.target.value)}
+              >
+                {COUNTRY_CODES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                className={styles.formInput}
+                value={phoneLocalNumber}
+                onChange={(e) => setPhoneLocalNumber(e.target.value)}
+                placeholder="3001234567"
+                required
+              />
+            </div>
           </div>
 
           <div className={styles.formField}>
@@ -412,9 +461,18 @@ export default function Vendors() {
                         PKR {vp.supplyPrice} · {vp.leadTimeDays} day lead time
                       </div>
                     </div>
-                    <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
-                      <Trash2 size={14} />
-                    </button>
+                    <div className={styles.vpRowActions}>
+                      <button
+                        className={styles.createPoButton}
+                        onClick={() => handleCreatePoFromRow(vp)}
+                        title="Create a purchase order for this product"
+                      >
+                        <ShoppingCart size={13} /> Create PO
+                      </button>
+                      <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
 

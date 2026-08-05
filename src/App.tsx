@@ -17,12 +17,8 @@ import Users from './pages/users/Users';
 import AIAssistant from './pages/ai-assistant/AIAssistant';
 import Settings from './pages/settings/Settings';
 import Billing from './pages/billing/Billing';
+import FinancialSummary from './pages/finance/FinancialSummary';
 
-// A returning user with a live session shouldn't see marketing copy
-// every time they land on "/" — send them straight to their dashboard.
-// Only sessionStorage's access_token presence is checked here (no
-// validity check) — an expired/invalid token still gets caught by
-// AppShell's own auth check a moment later, same as any other route.
 function RootRoute() {
   const hasToken = !!sessionStorage.getItem('access_token');
   return hasToken ? <Navigate to="/dashboard" replace /> : <Landing />;
@@ -38,12 +34,6 @@ function App() {
         <Route path="/verify-otp" element={<VerifyOTP />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
 
-        {/* Layout route — AppShell (Sidebar/Header) mounts ONCE and
-            stays mounted across every child route below. Previously
-            each route wrapped its own separate <AppShell> instance,
-            so navigating between pages fully remounted Sidebar/Header
-            every time (resetting local UI state like the tablet-
-            collapse toggle, and doing unnecessary re-render work). */}
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/inventory" element={<Inventory />} />
@@ -64,6 +54,14 @@ function App() {
             element={
               <RequireRole allowed={['owner', 'admin']}>
                 <AIAssistant />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/financial-summary"
+            element={
+              <RequireRole allowed={['owner', 'admin']}>
+                <FinancialSummary />
               </RequireRole>
             }
           />

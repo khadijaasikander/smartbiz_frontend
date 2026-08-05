@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Package, ShoppingBag, AlertTriangle, TrendingUp, DollarSign } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Package, ShoppingBag, AlertTriangle, TrendingUp, TrendingDown, DollarSign, ArrowRight,
+} from 'lucide-react';
 import { api } from '../../services/api';
 import { Badge } from '../../components/ui/Badge';
+import { useAuth } from '../../context/AuthContext';
 import type { DashboardStats, OrderStatus } from '../../types';
 import styles from './Dashboard.module.css';
 import { SkeletonStatCard, SkeletonCard } from '../../components/ui/Skeleton';
@@ -12,10 +16,24 @@ const STATUS_BADGE_VARIANT: Record<OrderStatus, 'gray' | 'success' | 'danger'> =
   cancelled: 'danger',
 };
 
+interface FinancialSummaryPreview {
+  revenue: string;
+  netProfit: string;
+  orderCount: number;
+}
+
 export default function Dashboard() {
+  const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Fetched independently from the main stats — a slower financial
+  // aggregation should never hold up the rest of the Dashboard from
+  // rendering. Only requested for owner/admin, matching the same
+  // access boundary FinancialSummaryView enforces server-side.
+  const [financialPreview, setFinancialPreview] = useState<FinancialSummaryPreview | null>(null);
+  const [isLoadingFinancial, setIsLoadingFinancial] = useState(false);
 
   const loadStats = useCallback(async () => {
     setIsLoading(true);
@@ -30,9 +48,32 @@ export default function Dashboard() {
     }
   }, []);
 
+  const loadFinancialPreview = useCallback(async () => {
+    setIsLoadingFinancial(true);
+    try {
+      const { data } = await api.get<FinancialSummaryPreview>('/dashboard/financial-summary/?period=month');
+      setFinancialPreview(data);
+    } catch {
+      // Non-fatal — the rest of the dashboard still works without
+      // this card; it just doesn't render.
+      setFinancialPreview(null);
+    } finally {
+      setIsLoadingFinancial(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadStats();
   }, [loadStats]);
+
+  useEffect(() => {
+    if (user?.role === 'owner' || user?.role === 'admin') {
+      loadFinancialPreview();
+    }
+  }, [user, loadFinancialPreview]);
+
+  const canViewFinancials = user?.role === 'owner' || user?.role === 'admin';
+  const netIsPositive = financialPreview ? Number(financialPreview.netProfit) >= 0 : true;
 
   if (isLoading) {
     return (
@@ -139,6 +180,47 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {canViewFinancials && (
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <DollarSign size={16} />
+            <span>Financial Summary</span>
+            <span className={styles.cardHeaderHint}>This month</span>
+          </div>
+
+          {isLoadingFinancial && <div className={styles.emptyState}>Loading...</div>}
+
+          {!isLoadingFinancial && !financialPreview && (
+            <div className={styles.emptyState}>Could not load financial summary.</div>
+          )}
+
+          {!isLoadingFinancial && financialPreview && (
+            <>
+              <div className={styles.financialPreviewRow}>
+                <div className={styles.financialPreviewStat}>
+                  <span className={styles.financialPreviewLabel}>Revenue</span>
+                  <span className={styles.financialPreviewValue}>PKR {financialPreview.revenue}</span>
+                </div>
+                <div className={styles.financialPreviewStat}>
+                  <span className={styles.financialPreviewLabel}>Net Profit</span>
+                  <span
+                    className={`${styles.financialPreviewValue} ${
+                      netIsPositive ? styles.profitPositive : styles.profitNegative
+                    }`}
+                  >
+                    {netIsPositive ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                    PKR {financialPreview.netProfit}
+                  </span>
+                </div>
+              </div>
+              <Link to="/financial-summary" className={styles.financialViewLink}>
+                View Full Summary <ArrowRight size={14} />
+              </Link>
+            </>
+          )}
+        </div>
+      )}
 
       <div className={styles.card}>
         <div className={styles.cardHeader}>
