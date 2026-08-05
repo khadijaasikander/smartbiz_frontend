@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Eye, X, Pencil, Trash2 } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
@@ -6,7 +7,7 @@ import { Drawer } from '../../components/ui/Drawer';
 import { Badge } from '../../components/ui/Badge';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
-import type { PurchaseOrder, PurchaseOrderStatus, Vendor, Product } from '../../types';
+import type { PurchaseOrder, PurchaseOrderStatus, Vendor, Product, VendorProduct } from '../../types';
 import styles from './PurchaseOrders.module.css';
 import { SkeletonTableRow } from '../../components/ui/Skeleton';
 
@@ -48,10 +49,13 @@ interface ItemRow {
 
 export default function PurchaseOrders() {
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const consumedShortcutRef = useRef(false);
 
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [vendorProducts, setVendorProducts] = useState<VendorProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -78,14 +82,16 @@ export default function PurchaseOrders() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const [posRes, vendorsRes, productsRes] = await Promise.all([
+      const [posRes, vendorsRes, productsRes, vendorProductsRes] = await Promise.all([
         api.get('/purchase-orders/'),
         api.get('/vendors/'),
         api.get('/inventory/products/'),
+        api.get('/vendor-products/'),
       ]);
       setPurchaseOrders(extractList<PurchaseOrder>(posRes.data));
       setVendors(extractList<Vendor>(vendorsRes.data));
       setProducts(extractList<Product>(productsRes.data));
+      setVendorProducts(extractList<VendorProduct>(vendorProductsRes.data));
     } catch {
       setLoadError('Could not load purchase orders. Please try refreshing the page.');
     } finally {
@@ -96,6 +102,37 @@ export default function PurchaseOrders() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Handles the "Create PO" shortcut from a vendor's price-list row —
+  // runs once, after data has actually loaded, so the vendor/product
+  // being pre-selected are real records this page fetched itself
+  // (never trusted from the URL directly). Clears the query params
+  // afterward so a page refresh doesn't keep re-triggering it.
+  useEffect(() => {
+    if (isLoading || consumedShortcutRef.current) return;
+    const shortcutVendorId = searchParams.get('vendorId');
+    const shortcutProductId = searchParams.get('productId');
+    if (!shortcutVendorId || !shortcutProductId) return;
+
+    const vendorExists = vendors.some((v) => String(v.id) === shortcutVendorId);
+    const vendorProduct = vendorProducts.find(
+      (vp) => String(vp.vendor) === shortcutVendorId && String(vp.product) === shortcutProductId
+    );
+
+    if (vendorExists && vendorProduct) {
+      setVendorId(shortcutVendorId);
+      setItemRows([
+        { productId: shortcutProductId, quantity: '1', unitCost: vendorProduct.supplyPrice },
+      ]);
+      setEditingPO(null);
+      setSaveAction('draft');
+      setFormError(null);
+      setDrawerOpen(true);
+    }
+
+    consumedShortcutRef.current = true;
+    setSearchParams({}, { replace: true });
+  }, [isLoading, vendors, vendorProducts, searchParams, setSearchParams]);
 
   function openNewPODrawer() {
     setEditingPO(null);
@@ -138,17 +175,40 @@ export default function PurchaseOrders() {
     setItemRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
-  // Auto-fills Unit Cost from the product's existing cost_price in
-  // Inventory the moment it's selected — still manually editable
-  // afterward if this specific PO needs a different price from this
-  // vendor. Only triggers on selection, not on every keystroke, so
-  // typing a custom unit cost later is never overwritten.
+  const vendorProductIds = new Set(
+    vendorProducts.filter((vp) => String(vp.vendor) === vendorId).map((vp) => vp.product)
+  );
+  const filteredProducts = vendorId ? products.filter((p) => vendorProductIds.has(p.id)) : [];
+
+  // While editing a draft, a product already on one of its item rows
+  // must stay selectable/visible even if the vendor's price list has
+  // since changed (e.g. that product was removed from it) — otherwise
+  // editing an older draft could silently blank out a legitimate
+  // existing line item.
+  const productOptions = useMemo(() => {
+    if (!editingPO) return filteredProducts;
+    const baseIds = new Set(filteredProducts.map((p) => p.id));
+    const extra = products.filter(
+      (p) => !baseIds.has(p.id) && itemRows.some((row) => row.productId === String(p.id))
+    );
+    return [...filteredProducts, ...extra];
+  }, [filteredProducts, editingPO, products, itemRows]);
+
+  function handleVendorChange(newVendorId: string) {
+    setVendorId(newVendorId);
+    if (!editingPO) {
+      setItemRows([{ productId: '', quantity: '1', unitCost: '' }]);
+    }
+  }
+
   function handleProductSelect(index: number, productId: string) {
-    const product = products.find((p) => String(p.id) === productId);
+    const vendorProduct = vendorProducts.find(
+      (vp) => String(vp.product) === productId && String(vp.vendor) === vendorId
+    );
     setItemRows((prev) =>
       prev.map((row, i) =>
         i === index
-          ? { ...row, productId, unitCost: product ? product.costPrice : row.unitCost }
+          ? { ...row, productId, unitCost: vendorProduct ? vendorProduct.supplyPrice : row.unitCost }
           : row
       )
     );
@@ -189,6 +249,7 @@ export default function PurchaseOrders() {
           vendor: Number(vendorId),
           expectedDeliveryDate: expectedDeliveryDate || null,
           notes: notes.trim(),
+          items: validItems,
         });
         setPurchaseOrders((prev) => prev.map((po) => (po.id === data.id ? data : po)));
         showToast(`Purchase order ${data.poNumber} updated.`);
@@ -373,8 +434,9 @@ export default function PurchaseOrders() {
             <select
               className={styles.formInput}
               value={vendorId}
-              onChange={(e) => setVendorId(e.target.value)}
+              onChange={(e) => handleVendorChange(e.target.value)}
               required
+              disabled={!!editingPO}
             >
               <option value="">Select a vendor</option>
               {vendors.map((v) => (
@@ -409,9 +471,13 @@ export default function PurchaseOrders() {
           </div>
 
           <div className={styles.itemsSection}>
-            <div className={styles.itemsSectionTitle}>
-              Items {editingPO && <span className={styles.mutedNote}>(items can't be changed after creation)</span>}
-            </div>
+            <div className={styles.itemsSectionTitle}>Items</div>
+
+            {vendorId && filteredProducts.length === 0 && (
+              <div className={styles.mutedNote}>
+                This vendor has no products in their price list yet — add one from the Vendors page first.
+              </div>
+            )}
 
             {itemRows.map((row, index) => (
               <div key={index} className={styles.itemRow}>
@@ -419,10 +485,10 @@ export default function PurchaseOrders() {
                   className={styles.itemSelect}
                   value={row.productId}
                   onChange={(e) => handleProductSelect(index, e.target.value)}
-                  disabled={!!editingPO}
+                  disabled={!vendorId}
                 >
-                  <option value="">Select product</option>
-                  {products.map((p) => (
+                  <option value="">{vendorId ? 'Select product' : 'Select a vendor first'}</option>
+                  {productOptions.map((p) => (
                     <option key={p.id} value={String(p.id)}>
                       {p.name}
                     </option>
@@ -435,7 +501,6 @@ export default function PurchaseOrders() {
                   value={row.quantity}
                   onChange={(e) => updateItemRow(index, 'quantity', e.target.value)}
                   placeholder="Qty"
-                  disabled={!!editingPO}
                 />
                 <input
                   className={styles.itemQtyInput}
@@ -445,27 +510,22 @@ export default function PurchaseOrders() {
                   value={row.unitCost}
                   onChange={(e) => updateItemRow(index, 'unitCost', e.target.value)}
                   placeholder="Unit cost"
-                  disabled={!!editingPO}
                 />
-                {!editingPO && (
-                  <button
-                    type="button"
-                    className={styles.removeItemButton}
-                    onClick={() => removeItemRow(index)}
-                    disabled={itemRows.length === 1}
-                    title="Remove item"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={styles.removeItemButton}
+                  onClick={() => removeItemRow(index)}
+                  disabled={itemRows.length === 1}
+                  title="Remove item"
+                >
+                  <X size={16} />
+                </button>
               </div>
             ))}
 
-            {!editingPO && (
-              <button type="button" className={styles.addItemButton} onClick={addItemRow}>
-                <Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Item
-              </button>
-            )}
+            <button type="button" className={styles.addItemButton} onClick={addItemRow} disabled={!vendorId}>
+              <Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Item
+            </button>
 
             <div className={styles.estimatedTotal}>
               <span>Estimated Total</span>

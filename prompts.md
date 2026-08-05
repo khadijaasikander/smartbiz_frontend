@@ -722,3 +722,14 @@ On the frontend, added reassuring copy to match the now-fast-but-still-not-insta
 
 **Changes made:**
 Login.tsx/Login.module.css — button copy + loadingHint text under the submit button while isLoading. VerifyOTP.tsx/VerifyOTP.module.css — showArrivalHint state (auto-dismisses via setTimeout), arrivalHint banner, updated resend success message copy. Still need to apply the same treatment to Register.tsx — not yet shared in this conversation.
+
+## Aug 6 — Draft Purchase Order Item-Editing
+
+**Prompt:**
+Same gap from the frontend — the edit drawer for a draft PO disabled every item-row control (product select, quantity, unit cost, add/remove buttons), so items could never actually be changed after creation despite the vendor/date/notes fields being editable.
+
+**Result:**
+Removed the disabled={!!editingPO} guards on all item-row controls and the add/remove-item buttons. handleSavePO now sends items in the PATCH payload when editing, matching what create already sent. One edge case handled: if editing an older draft whose vendor's price list has since changed (e.g. a product was removed from it), that product still needs to remain visible/selectable in its own row — otherwise opening an old draft could silently blank out a legitimate existing line item. Added a productOptions memo that keeps any product already on an item row available as an option, even if it's no longer in the vendor's current filtered price list.
+
+**Changes made:**
+PurchaseOrders.tsx — removed disabled attributes from item-row inputs/selects/buttons, added items to the PATCH payload, added the productOptions memo. No CSS changes needed.
