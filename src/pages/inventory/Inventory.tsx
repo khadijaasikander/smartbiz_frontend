@@ -74,6 +74,8 @@ export default function Inventory() {
 
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [categoryNameInput, setCategoryNameInput] = useState('');
+  const [categoryPendingDelete, setCategoryPendingDelete] = useState<Category | null>(null);
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [isSavingCategory, setIsSavingCategory] = useState(false);
 
@@ -133,8 +135,6 @@ export default function Inventory() {
     }
 
     setIsSaving(true);
-    // Sent as camelCase — request interceptor converts to snake_case
-    // (cost_price, sell_price, reorder_threshold) before hitting DRF.
     const payload = {
       name: form.name.trim(),
       category: Number(form.category),
@@ -237,6 +237,27 @@ export default function Inventory() {
     setCategoryDrawerOpen(true);
   }
 
+  function requestDeleteCategory(category: Category) {
+    setCategoryPendingDelete(category);
+  }
+
+  async function confirmDeleteCategory() {
+    if (!categoryPendingDelete) return;
+    setIsDeletingCategory(true);
+    try {
+      await api.delete(`/inventory/categories/${categoryPendingDelete.id}/`);
+      setCategories((prev) => prev.filter((c) => c.id !== categoryPendingDelete.id));
+      showToast(`Category "${categoryPendingDelete.name}" deleted.`);
+      setCategoryPendingDelete(null);
+    } catch (err) {
+      const axiosErr = err as AxiosError<{ detail?: string }>;
+      showToast(axiosErr.response?.data?.detail || 'Could not delete category. It may still be in use.', 'error');
+      setCategoryPendingDelete(null);
+    } finally {
+      setIsDeletingCategory(false);
+    }
+  }
+
   async function handleCategorySubmit(e: FormEvent) {
     e.preventDefault();
     setCategoryError(null);
@@ -251,7 +272,7 @@ export default function Inventory() {
       const { data } = await api.post('/inventory/categories/', { name: categoryNameInput.trim() });
       setCategories((prev) => [...prev, data]);
       showToast(`Category "${data.name}" created.`);
-      setCategoryDrawerOpen(false);
+      setCategoryNameInput('');
     } catch (err) {
       const axiosErr = err as AxiosError<Record<string, string[]>>;
       const firstError = axiosErr.response?.data ? Object.values(axiosErr.response.data)[0]?.[0] : null;
@@ -296,7 +317,7 @@ export default function Inventory() {
             ))}
           </select>
           <button className={styles.secondaryButton} onClick={openCategoryDrawer}>
-            <Tag size={16} /> Add Category
+            <Tag size={16} /> Manage Categories
           </button>
           <button className={styles.addButton} onClick={openAddDrawer}>
             <Plus size={16} /> Add Product
@@ -366,7 +387,7 @@ export default function Inventory() {
               placeholder="Cappuccino"
             />
           </div>
-          
+
           <div className={styles.formField}>
             <label className={styles.formLabel}>Category</label>
             <select
@@ -427,7 +448,7 @@ export default function Inventory() {
       <Drawer
         isOpen={categoryDrawerOpen}
         onClose={() => setCategoryDrawerOpen(false)}
-        title="Add Category"
+        title="Manage Categories"
       >
         <form onSubmit={handleCategorySubmit}>
           <div className={styles.formField}>
@@ -447,6 +468,36 @@ export default function Inventory() {
             {isSavingCategory ? 'Saving...' : 'Create Category'}
           </button>
         </form>
+
+        <div className={styles.formField}>
+          <label className={styles.formLabel}>Existing Categories</label>
+          {categories.length === 0 ? (
+            <p className={styles.sku}>No categories yet.</p>
+          ) : (
+            <div className={styles.categoryList}>
+              {categories.map((category) => (
+                <div key={category.id} className={styles.categoryListRow}>
+                  <span>
+                    {category.name}
+                    {category.isGlobal && (
+                      <span className={styles.categoryGlobalTag}>Global</span>
+                    )}
+                  </span>
+                  {!category.isGlobal && (
+                    <button
+                      type="button"
+                      className={styles.categoryDeleteButton}
+                      onClick={() => requestDeleteCategory(category)}
+                      aria-label={`Delete ${category.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Drawer>
 
       <Modal
@@ -512,6 +563,17 @@ export default function Inventory() {
         isLoading={isDeleting}
         onConfirm={confirmDelete}
         onCancel={() => setProductPendingDelete(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={!!categoryPendingDelete}
+        title="Delete Category"
+        message={`Are you sure you want to delete "${categoryPendingDelete?.name}"? Categories still assigned to products can't be deleted — reassign those products first.`}
+        confirmLabel="Delete"
+        danger
+        isLoading={isDeletingCategory}
+        onConfirm={confirmDeleteCategory}
+        onCancel={() => setCategoryPendingDelete(null)}
       />
     </div>
   );

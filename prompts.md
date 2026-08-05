@@ -610,3 +610,17 @@ pages no longer remounts/flickers the sidebar, clicking Profile/
 Settings from the Header dropdown no longer causes a full page
 reload, Profile correctly deep-links to Your Profile even when
 clicked repeatedly from different pages.
+
+## Aug 5 — Delete Category UI (Manage Categories drawer)
+
+**Prompt:**
+Wire up the delete-category button in the Manage Categories drawer — state vars, handlers, and list UI for existing categories with delete buttons on non-global categories only.
+
+**Result:**
+- Manage Categories drawer now lists all existing categories alongside the create form
+- Global categories show a "Global" tag instead of a delete button
+- Custom categories get a delete button → ConfirmDialog → DELETE request
+- Backend PROTECT constraint (Category→Product) surfaces as a 409 toast when a category is still assigned to products
+
+**Changes made:**
+Added categoryList/categoryListRow/categoryGlobalTag/categoryDeleteButton JSX using existing CSS classes (no new CSS needed). Added second ConfirmDialog for category deletion. Verified in browser — tested delete on empty category (succeeds) and category with products assigned (blocked, 409 toast shown).
