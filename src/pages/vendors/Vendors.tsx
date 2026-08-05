@@ -16,11 +16,21 @@ function extractList<T>(data: unknown): T[] {
   return [];
 }
 
+// Sorted longest-code-first so +971 is tried before +91/+1 when
+// parsing an existing stored phone string on edit — otherwise a UAE
+// number would incorrectly match the shorter +1 (US) prefix.
+const COUNTRY_CODES = [
+  { code: '+971', label: 'UAE +971' },
+  { code: '+92', label: 'Pakistan +92' },
+  { code: '+91', label: 'India +91' },
+  { code: '+44', label: 'UK +44' },
+  { code: '+1', label: 'US/CA +1' },
+];
+
 interface VendorFormState {
   name: string;
   contactPerson: string;
   email: string;
-  phone: string;
   address: string;
 }
 
@@ -28,7 +38,6 @@ const EMPTY_VENDOR_FORM: VendorFormState = {
   name: '',
   contactPerson: '',
   email: '',
-  phone: '',
   address: '',
 };
 
@@ -57,6 +66,8 @@ export default function Vendors() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [form, setForm] = useState<VendorFormState>(EMPTY_VENDOR_FORM);
+  const [phoneCountryCode, setPhoneCountryCode] = useState('+92');
+  const [phoneLocalNumber, setPhoneLocalNumber] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -93,6 +104,8 @@ export default function Vendors() {
   function openAddDrawer() {
     setEditingVendor(null);
     setForm(EMPTY_VENDOR_FORM);
+    setPhoneCountryCode('+92');
+    setPhoneLocalNumber('');
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -103,9 +116,21 @@ export default function Vendors() {
       name: vendor.name,
       contactPerson: vendor.contactPerson,
       email: vendor.email,
-      phone: vendor.phone,
       address: vendor.address,
     });
+
+    // Try to split the stored phone string back into code + number.
+    // Falls back to +92 with the raw value in the number field if no
+    // known code matches, so the user can still see and fix it.
+    const matchedCode = COUNTRY_CODES.find((c) => vendor.phone.startsWith(c.code));
+    if (matchedCode) {
+      setPhoneCountryCode(matchedCode.code);
+      setPhoneLocalNumber(vendor.phone.slice(matchedCode.code.length).trim());
+    } else {
+      setPhoneCountryCode('+92');
+      setPhoneLocalNumber(vendor.phone);
+    }
+
     setFormError(null);
     setDrawerOpen(true);
   }
@@ -119,16 +144,25 @@ export default function Vendors() {
       return;
     }
 
+    if (!phoneLocalNumber.trim()) {
+      setFormError('Phone number is required.');
+      return;
+    }
+
     setIsSaving(true);
+    const payload = {
+      ...form,
+      phone: `${phoneCountryCode}${phoneLocalNumber.trim()}`,
+    };
     try {
-      // form is already camelCase — request interceptor converts to
+      // payload is already camelCase — request interceptor converts to
       // snake_case before hitting the wire.
       if (editingVendor) {
-        const { data } = await api.patch(`/vendors/${editingVendor.id}/`, form);
+        const { data } = await api.patch(`/vendors/${editingVendor.id}/`, payload);
         setVendors((prev) => prev.map((v) => (v.id === data.id ? data : v)));
         showToast(`"${data.name}" updated.`);
       } else {
-        const { data } = await api.post('/vendors/', form);
+        const { data } = await api.post('/vendors/', payload);
         setVendors((prev) => [data, ...prev]);
         showToast(`"${data.name}" added.`);
       }
@@ -346,12 +380,26 @@ export default function Vendors() {
             <label className={styles.formLabel}>
               Phone<span className="required-mark">*</span>
             </label>
-            <input
-              className={styles.formInput}
-              value={form.phone}
-              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-              required
-            />
+            <div className={styles.phoneInputRow}>
+              <select
+                className={styles.phoneCodeSelect}
+                value={phoneCountryCode}
+                onChange={(e) => setPhoneCountryCode(e.target.value)}
+              >
+                {COUNTRY_CODES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                className={styles.formInput}
+                value={phoneLocalNumber}
+                onChange={(e) => setPhoneLocalNumber(e.target.value)}
+                placeholder="3001234567"
+                required
+              />
+            </div>
           </div>
 
           <div className={styles.formField}>

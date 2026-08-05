@@ -220,3 +220,18 @@
   background: var(--color-lavender-light);
   border-color: var(--color-border-purple);
 }
+
+.phoneInputRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.phoneCodeSelect {
+  width: 130px;
+  flex-shrink: 0;
+  padding: 0.65rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-size: 0.85rem;
+  background: white;
+}
