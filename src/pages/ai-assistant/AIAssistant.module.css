@@ -97,3 +97,186 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.mdHeading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  margin: 0.75rem 0 0.35rem;
+}
+
+.mdSubheading {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-body);
+  margin: 0.6rem 0 0.3rem;
+}
+
+.mdParagraph {
+  margin: 0.35rem 0;
+  line-height: 1.5;
+}
+
+.mdList {
+  margin: 0.35rem 0;
+  padding-left: 1.25rem;
+}
+
+.mdList li {
+  margin-bottom: 0.25rem;
+  line-height: 1.5;
+}
+
+.thinkingIndicator {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-secondary);
+  font-size: 0.85rem;
+}
+
+.spinIcon {
+  animation: aiSpin 0.8s linear infinite;
+}
+
+@keyframes aiSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.toolsUsedRow {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0.35rem 0 0.75rem;
+  font-size: 0.7rem;
+  color: var(--color-secondary);
+}
+
+.toolChip {
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+}
+
+.proposalCard {
+  background: white;
+  border: 1px solid var(--color-border-purple);
+  border-radius: var(--card-radius);
+  padding: 1rem;
+  margin: 0.5rem 0 1rem;
+  max-width: 480px;
+}
+
+.proposalHeader {
+  font-weight: 700;
+  color: var(--color-heading);
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.proposalRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--color-body);
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.proposalLabel {
+  color: var(--color-secondary);
+}
+
+.proposalTotal {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  color: var(--color-heading);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.proposalActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.confirmButton {
+  flex: 1;
+  padding: 0.5rem;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.confirmButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.cancelProposalButton {
+  flex: 1;
+  padding: 0.5rem;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--btn-radius);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.proposalStatusRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+}
+
+.proposalStatusConfirmed {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.proposalStatusCancelled {
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--color-secondary);
+}
+
+.proposalStatusFailed {
+  margin-top: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+  background: #fef2f2;
+  border-radius: var(--btn-radius);
+  padding: 0.5rem 0.65rem;
+}
+
+.assistantBubbleError {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: var(--color-danger);
+}

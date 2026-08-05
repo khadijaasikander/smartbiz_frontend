@@ -624,3 +624,66 @@ Wire up the delete-category button in the Manage Categories drawer — state var
 
 **Changes made:**
 Added categoryList/categoryListRow/categoryGlobalTag/categoryDeleteButton JSX using existing CSS classes (no new CSS needed). Added second ConfirmDialog for category deletion. Verified in browser — tested delete on empty category (succeeds) and category with products assigned (blocked, 409 toast shown).
+
+## Aug 5 — Vendor-Filtered Purchase Orders + Supply Price Autofill
+
+**Prompt:**
+Extend Purchase Order creation so selecting a vendor filters the product dropdown to only that vendor's VendorProduct price-list entries, and Unit Cost auto-fills from that vendor's supply_price instead of the product's general Inventory cost_price.
+
+**Result:**
+PurchaseOrders.tsx now fetches /vendor-products/ alongside vendors/products, filters item-row product options by vendor, autofills unit cost from the matched VendorProduct, resets item rows on vendor change, and shows an empty-state message when a vendor has no price-list entries yet.
+
+**Changes made:**
+Built on an existing stale branch (feature/po-unit-cost-autofill) that had partial unit-cost-from-Inventory logic — replaced with vendor-specific supply_price logic. Branch renamed to feature/po-vendor-integration to reflect final scope. Discovered and fixed a missed-file bug where category-list CSS from a prior delete-category PR never got committed.
+
+---
+
+## Aug 5 — Vendor "Manage Products" UI Fixes
+
+**Prompt:**
+Fix three UX issues found while testing vendor-price-list integration: the price-list drawer was only reachable by clicking the whole vendor card (no visible button), the add-to-price-list form was missing required-field asterisks and had a default Lead Time value that looked pre-filled, and the drawer closed after adding one product instead of allowing multiple adds in a row.
+
+**Result:**
+Added an explicit "Manage Products" button per vendor card, added required-field asterisks + placeholder text to the price-list form, removed the drawer-closing bug so multiple products can be added in one session, renamed "Price List" section to "Products & Pricing" for clarity.
+
+**Changes made:**
+Vendors.tsx, Vendors.module.css. Also fixed a stale stock-status badge bug in Inventory.tsx found in the same session — badge wasn't recalculating after a manual stock adjustment until a full page refresh; added client-side computeStockStatus() mirroring backend logic.
+
+---
+
+## Aug 5 — Vendor Phone Country-Code Dropdown
+
+**Prompt:**
+Add a country-code dropdown to the vendor phone field (defaulting to +92 Pakistan) instead of a single free-text phone input.
+
+**Result:**
+Vendor form now splits phone entry into a code select + local number input, joined into one string on submit. On edit, attempts to parse the existing stored value's prefix; falls back to +92 with the raw value shown if no known code matches (handles pre-existing unprefixed numbers).
+
+**Changes made:**
+Vendors.tsx, Vendors.module.css. No backend/model changes — Vendor.phone remains a single CharField.
+
+---
+
+## Aug 5 — AI Agent Write Actions (Propose-Then-Confirm)
+
+**Prompt:**
+Give the AI Assistant the ability to create orders, purchase orders, add vendor products, adjust stock, and add expenses via natural language, in addition to its existing 8 read-only reporting tools.
+
+**Result:**
+Implemented as propose-then-confirm rather than direct execution, preserving the architecture's "agent is read-only, no mutations" principle: 5 new propose_* backend tools validate requests and return structured drafts only. Frontend renders drafts as confirmation cards; a real authenticated Confirm click executes through the app's existing, already-reviewed write endpoints (PO creation, vendor-products, adjust-stock, expenses, orders) — the agent itself never calls .save()/.create().
+
+**Changes made:**
+AIAssistant.tsx rebuilt: confirmation cards with Confirm/Cancel per proposal type, lightweight markdown rendering for report answers (headings/bullets/bold), tools-used chip row, error-state message bubbles. Iterated through three real bugs found during testing: duplicate vendor-product constraint surfaced as raw DB error (fixed with a pre-check), expense category free text not matching real CATEGORY_CHOICES (fixed with normalized matching against Expense.CATEGORY_CHOICES), and an unrelated crash on read-only inventory-status queries (hardened with try/except at the tool, agent-loop, and SSE-stream layers so failures degrade to a visible chat error instead of a dead request — root cause still not diagnosed, flagged for follow-up).
+
+---
+
+## Aug 5 — AI Assistant Chat History Persistence
+
+**Prompt:**
+Chat history was lost on page refresh — fix so past conversation persists.
+
+**Result:**
+Chat now rehydrates from existing InsightReport rows on mount via a new GET /ai-agent/history/ endpoint. Historical turns render read-only (no confirm buttons) since InsightReport doesn't store the proposals list, and a stale unconfirmed draft shouldn't be actionable after the fact regardless.
+
+**Changes made:**
+AIAssistant.tsx — added history fetch on mount, loading state, InsightReportHistoryItem type. No new model needed; reused InsightReport, which was already being written on every turn.
