@@ -759,3 +759,19 @@ Added an Enter-key handler on the OTP digit inputs — pressing Enter now submit
 
 **Changes made:**
 VerifyOTP.tsx — brandLogo Link + iconCircle added inside the card, handleKeyDown extended to check for Enter. VerifyOTP.module.css — .brandLogo, .iconCircle rules appended.
+
+## Aug 6 (late, pre-demo) — Sticky header root cause, pricing coming-soon, AI Assistant fixes
+
+**Prompt:**
+Pre-demo pass: marketing page header not sticky, paid pricing plans need a "coming soon" state (Stripe Checkout isn't wired), AI Assistant not retaining conversation memory, and AI Assistant opening scrolled to the oldest message instead of the most recent.
+
+**Result:**
+Sticky header took three attempts to fully root-cause — a real lesson in how subtle `overflow` bugs can be. First pass removed `overflow-x: hidden` from Landing's own `.page` class (a real but insufficient fix). Second pass found `overflow-y` was implicitly `auto` on `body` in the global stylesheet, also fixed. Still didn't work — direct browser measurement (position tracked scroll offset 1:1 despite computed style correctly reporting `sticky`) proved the real cause: a documented cross-browser bug where an `overflow` value declared directly on `<html>` silently disables `position: sticky` for every descendant on the page, even though nothing about the sticky element's own CSS is wrong. Fixed by moving `overflow-x: hidden` from `html, body` to `body` only.
+
+Pricing: Pro/Enterprise plans now show a disabled "Coming Soon" state instead of a working "Start for Free" link, matching Billing page's existing pattern.
+
+AI Assistant: now sends prior conversation turns alongside each new message (paired with the backend's new history parameter). Chat area now auto-scrolls to the bottom on load and on every new message, instead of opening on the oldest message.
+
+**Changes made:**
+src/styles/variables.css — overflow-x moved from `html, body` to `body` only (root cause fix). src/pages/marketing/Landing.module.css — removed overflow-x from .page (earlier, insufficient fix, kept as harmless), added .ctaDisabled. src/pages/marketing/Landing.tsx — added comingSoon field to PLANS, conditional disabled span vs Link in pricing CTA. src/pages/ai-assistant/AIAssistant.tsx — historyToSend built from current messages before each send, chatAreaRef + scroll-to-bottom effect.
+
