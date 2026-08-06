@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { Plus, Pencil, Trash2, PackagePlus, Tag } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { Drawer } from '../../components/ui/Drawer';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
@@ -59,6 +60,13 @@ const EMPTY_FORM: ProductFormState = {
 
 export default function Inventory() {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  // Backend already blocks employee-tier writes here (IsAdmin on
+  // ProductViewSet for everything except GET and adjust_stock) —
+  // disabling these buttons too just avoids a confusing 403 after
+  // filling out a whole form. Stock adjustment stays enabled for
+  // everyone, since employees ARE allowed to do that.
+  const canManage = user?.role === 'owner' || user?.role === 'admin';
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -332,10 +340,18 @@ export default function Inventory() {
               </option>
             ))}
           </select>
-          <button className={styles.secondaryButton} onClick={openCategoryDrawer}>
-            <Tag size={16} /> Manage Categories
-          </button>
-          <button className={styles.addButton} onClick={openAddDrawer}>
+          {canManage && (
+            <button className={styles.secondaryButton} onClick={openCategoryDrawer}>
+              <Tag size={16} /> Manage Categories
+            </button>
+          )}
+          <button
+            className={styles.addButton}
+            onClick={openAddDrawer}
+            disabled={!canManage}
+            title={!canManage ? 'Only owners and admins can add products' : undefined}
+            style={{ opacity: canManage ? 1 : 0.5, cursor: canManage ? 'pointer' : 'not-allowed' }}
+          >
             <Plus size={16} /> Add Product
           </button>
         </div>
@@ -373,17 +389,20 @@ export default function Inventory() {
                 <button className={styles.actionButton} onClick={() => openAdjustModal(product)}>
                   <PackagePlus size={14} /> Stock
                 </button>
-                <button className={styles.actionButton} onClick={() => openEditDrawer(product)}>
-                  <Pencil size={14} /> Edit
-                </button>
-                <button
-                  className={`${styles.actionButton} ${styles.deleteButton}`}
-                  onClick={() => requestDelete(product)}
-                >
-                  <Trash2 size={14} /> Delete
-                </button>
-              </div>
-            </div>
+                {canManage && (
+                  <>
+                    <button className={styles.actionButton} onClick={() => openEditDrawer(product)}>
+                      <Pencil size={14} /> Edit
+                    </button>
+                    <button
+                      className={`${styles.actionButton} ${styles.deleteButton}`}
+                      onClick={() => requestDelete(product)}
+                    >
+                      <Trash2 size={14} /> Delete
+                    </button>
+                  </>
+                )}
+              </div>            </div>
           ))}
         </div>
       )}

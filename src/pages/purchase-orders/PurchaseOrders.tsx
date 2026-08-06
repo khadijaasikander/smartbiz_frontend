@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { Plus, Eye, X, Pencil, Trash2 } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
@@ -50,6 +51,8 @@ interface ItemRow {
 export default function PurchaseOrders() {
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const canManage = user?.role === 'owner' || user?.role === 'admin';
   const consumedShortcutRef = useRef(false);
 
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
@@ -381,7 +384,13 @@ export default function PurchaseOrders() {
     <div className={styles.page}>
       <div className={styles.headerRow}>
         <h1 className={styles.title}>Purchase Orders</h1>
-        <button className={styles.addButton} onClick={openNewPODrawer}>
+        <button
+          className={styles.addButton}
+          onClick={openNewPODrawer}
+          disabled={!canManage}
+          title={!canManage ? 'Only owners and admins can create purchase orders' : undefined}
+          style={{ opacity: canManage ? 1 : 0.5, cursor: canManage ? 'pointer' : 'not-allowed' }}
+        >
           <Plus size={16} /> New Purchase Order
         </button>
       </div>
@@ -622,52 +631,54 @@ export default function PurchaseOrders() {
               <span>PKR {selectedPO.totalComputed}</span>
             </div>
 
-            <div className={styles.transitionActions}>
-              {selectedPO.status === 'draft' && (
-                <>
-                  <button
-                    className={styles.transitionButton}
-                    onClick={handleSendToVendor}
-                    disabled={isTransitioning}
-                  >
-                    Send to Vendor
-                  </button>
-                  <button
-                    className={styles.secondaryActionButton}
-                    onClick={() => openEditDrawer(selectedPO)}
-                    disabled={isTransitioning}
-                  >
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button
-                    className={styles.deleteOrderButton}
-                    onClick={() => requestDelete(selectedPO)}
-                    disabled={isTransitioning}
-                  >
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </>
-              )}
+            {canManage && (
+              <div className={styles.transitionActions}>
+                {selectedPO.status === 'draft' && (
+                  <>
+                    <button
+                      className={styles.transitionButton}
+                      onClick={handleSendToVendor}
+                      disabled={isTransitioning}
+                    >
+                      Send to Vendor
+                    </button>
+                    <button
+                      className={styles.secondaryActionButton}
+                      onClick={() => openEditDrawer(selectedPO)}
+                      disabled={isTransitioning}
+                    >
+                      <Pencil size={14} /> Edit
+                    </button>
+                    <button
+                      className={styles.deleteOrderButton}
+                      onClick={() => requestDelete(selectedPO)}
+                      disabled={isTransitioning}
+                    >
+                      <Trash2 size={14} /> Delete
+                    </button>
+                  </>
+                )}
 
-              {selectedPO.status === 'sent' && (
-                <>
-                  <button
-                    className={styles.transitionButton}
-                    onClick={handleReceive}
-                    disabled={isTransitioning}
-                  >
-                    Mark as Received
-                  </button>
-                  <button
-                    className={styles.cancelOrderButton}
-                    onClick={() => requestCancel(selectedPO)}
-                    disabled={isTransitioning}
-                  >
-                    Cancel Order
-                  </button>
-                </>
-              )}
-            </div>
+                {selectedPO.status === 'sent' && (
+                  <>
+                    <button
+                      className={styles.transitionButton}
+                      onClick={handleReceive}
+                      disabled={isTransitioning}
+                    >
+                      Mark as Received
+                    </button>
+                    <button
+                      className={styles.cancelOrderButton}
+                      onClick={() => requestCancel(selectedPO)}
+                      disabled={isTransitioning}
+                    >
+                      Cancel Order
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
       </Drawer>

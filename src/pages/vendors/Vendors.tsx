@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin, Tag, ShoppingCart } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';import { Plus, Pencil, Trash2, Star, Mail, Phone, MapPin, Tag, ShoppingCart } from 'lucide-react';
 import { AxiosError } from 'axios';
 import { api } from '../../services/api';
 import { Drawer } from '../../components/ui/Drawer';
@@ -56,6 +56,11 @@ const EMPTY_VP_FORM: VpFormState = {
 export default function Vendors() {
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Backend already blocks employee-tier writes here (IsAdmin on
+  // VendorViewSet's non-GET actions) — disabling the button too just
+  // avoids a confusing 403 after filling out the whole form.
+  const canManage = user?.role === 'owner' || user?.role === 'admin';
 
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -283,7 +288,13 @@ export default function Vendors() {
     <div className={styles.page}>
       <div className={styles.headerRow}>
         <h1 className={styles.title}>Vendors</h1>
-        <button className={styles.addButton} onClick={openAddDrawer}>
+        <button
+          className={styles.addButton}
+          onClick={openAddDrawer}
+          disabled={!canManage}
+          title={!canManage ? 'Only owners and admins can add vendors' : undefined}
+          style={{ opacity: canManage ? 1 : 0.5, cursor: canManage ? 'pointer' : 'not-allowed' }}
+        >
           <Plus size={16} /> Add Vendor
         </button>
       </div>
