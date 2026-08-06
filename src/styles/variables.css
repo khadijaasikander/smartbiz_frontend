@@ -41,28 +41,25 @@
   color: var(--color-danger);
   margin-left: 2px;
 }
-
-html, body {
-  /* Prevents the whole document from ever scrolling horizontally.
-     Without this, any child element wider than the viewport (e.g. a
-     data table on a narrow phone screen) makes the page itself
-     scrollable sideways — and since position:fixed elements (like
-     Drawer) are anchored to the viewport, some mobile browsers drag
-     them along with that document-level scroll, which is what was
-     cutting off the Orders drawer's buttons on narrow screens. */
-  overflow-x: hidden;
+html {
   width: 100%;
 }
-
-html, body {
+body {
   /* Prevents the whole document from ever scrolling horizontally.
      Without this, any child element wider than the viewport (e.g. a
      data table on a narrow phone screen) makes the page itself
      scrollable sideways — and since position:fixed elements (like
      Drawer) are anchored to the viewport, some mobile browsers drag
      them along with that document-level scroll, which is what was
-     cutting off the Orders drawer's buttons on narrow screens. */
+     cutting off the Orders drawer's buttons on narrow screens.
+     overflow-y is set explicitly to visible — leaving it unset here
+     makes the browser compute it as auto, which silently turns body
+     into its own scroll container. That breaks position:sticky
+     anywhere in the app: sticky sticks to the nearest scrolling
+     ancestor, so instead of pinning to the real viewport (what you
+     want), it was pinning relative to body's own internal scroll box. */
   overflow-x: hidden;
+  overflow-y: visible;
   width: 100%;
 }
 

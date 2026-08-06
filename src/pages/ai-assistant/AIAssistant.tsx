@@ -137,7 +137,15 @@ export default function AIAssistant() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const chatAreaRef = useRef<HTMLDivElement | null>(null);
 
+  // Keeps the view pinned to the most recent message — on initial
+  // history load, and on every new chunk while streaming — instead of
+  // opening on the oldest message and requiring a manual scroll down.
+  useEffect(() => {
+    const el = chatAreaRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages]);
   // Rehydrates the conversation from InsightReport rows on mount, so
   // refreshing the page doesn't wipe the chat. Historical turns render
   // read-only (no proposals) — see note in the PR description on why
@@ -175,6 +183,14 @@ export default function AIAssistant() {
     const query = input.trim();
     if (!query || isStreaming) return;
 
+    // Captured BEFORE appending the new user turn below — this is
+    // exactly the conversation the user has seen up to this point,
+    // sent along so the agent has real memory of earlier turns
+    // instead of starting fresh on every message.
+    const historyToSend = messages
+      .filter((m) => m.content && !m.isError)
+      .map((m) => ({ role: m.role, content: m.content }));
+
     setError(null);
     setInput('');
     setMessages((prev) => [...prev, { role: 'user', content: query }, { role: 'assistant', content: '' }]);
@@ -191,10 +207,9 @@ export default function AIAssistant() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, history: historyToSend }),
         signal: controller.signal,
       });
-
       if (!response.ok || !response.body) {
         throw new Error('Request failed');
       }
@@ -491,7 +506,7 @@ export default function AIAssistant() {
         <h1 className={styles.title}>AI Assistant</h1>
       </div>
 
-      <div className={styles.chatArea}>
+      <div className={styles.chatArea} ref={chatAreaRef}>
         {isLoadingHistory && (
           <div className={styles.emptyState}>Loading your conversation...</div>
         )}

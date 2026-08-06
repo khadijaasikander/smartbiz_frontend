@@ -1,7 +1,6 @@
 .page {
   background: var(--color-bg-page);
   color: var(--color-body);
-  overflow-x: hidden;
 }
 
 /* Nav */
@@ -543,4 +542,10 @@
   .navLinks a:not(.navLogin) {
     display: none;
   }
+}
+
+.ctaDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
 }

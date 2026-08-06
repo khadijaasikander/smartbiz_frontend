@@ -52,22 +52,25 @@ const PLANS = [
     features: ['50 products', '100 orders / month', '3 employees', '5 AI insights / month', '2 team members'],
     cta: 'Start for Free',
     highlighted: false,
+    comingSoon: false,
   },
   {
     name: 'Pro',
     price: 'PKR 2,999',
     period: '/mo',
     features: ['Unlimited products', 'Unlimited orders', '20 employees', '50 AI insights / month', '10 team members'],
-    cta: 'Start for Free',
+    cta: 'Coming Soon',
     highlighted: true,
+    comingSoon: true,
   },
   {
     name: 'Enterprise',
     price: 'PKR 7,999',
     period: '/mo',
     features: ['Unlimited products', 'Unlimited orders', 'Unlimited employees', 'Unlimited AI insights', 'Unlimited team members'],
-    cta: 'Start for Free',
+    cta: 'Coming Soon',
     highlighted: false,
+    comingSoon: true,
   },
 ];
 
@@ -208,12 +211,22 @@ export default function Landing() {
                   </li>
                 ))}
               </ul>
-              <Link
-                to="/register"
-                className={plan.highlighted ? styles.ctaPrimary : styles.ctaSecondary}
-              >
-                {plan.cta}
-              </Link>
+              {plan.comingSoon ? (
+                <span
+                  className={`${plan.highlighted ? styles.ctaPrimary : styles.ctaSecondary} ${styles.ctaDisabled}`}
+                  aria-disabled="true"
+                  title="Paid plans are coming soon — start on the Free plan today"
+                >
+                  {plan.cta}
+                </span>
+              ) : (
+                <Link
+                  to="/register"
+                  className={plan.highlighted ? styles.ctaPrimary : styles.ctaSecondary}
+                >
+                  {plan.cta}
+                </Link>
+              )}
             </div>
           ))}
         </div>
