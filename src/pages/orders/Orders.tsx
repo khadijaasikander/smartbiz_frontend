@@ -85,7 +85,7 @@ export default function Orders() {
     setLoadError(null);
     try {
       const [ordersRes, productsRes] = await Promise.all([
-        api.get('/orders/orders/'),
+        api.get('/orders/'),
         api.get('/inventory/products/'),
       ]);
       setOrders(extractList<Order>(ordersRes.data));
@@ -174,8 +174,7 @@ export default function Orders() {
 
     setIsSaving(true);
     try {
-      const { data } = await api.post('/orders/orders/', {
-        customerName: customerName.trim(),
+      const { data } = await api.post('/orders/', {        customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
         orderType,
         items: validItems,
@@ -208,8 +207,7 @@ export default function Orders() {
     if (!selectedOrder) return;
     setIsUpdatingStatus(true);
     try {
-      const { data } = await api.patch(`/orders/orders/${selectedOrder.id}/`, { status: 'completed' });
-      setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
+      const { data } = await api.patch(`/orders/${selectedOrder.id}/`, { status: 'completed' });      setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
       setSelectedOrder(null);
       showToast(`Order marked as Completed.`);
     } catch {
@@ -227,8 +225,7 @@ export default function Orders() {
     if (!orderPendingCancel) return;
     setIsCancelling(true);
     try {
-      const { data } = await api.patch(`/orders/orders/${orderPendingCancel.id}/`, {
-        status: 'cancelled',
+      const { data } = await api.patch(`/orders/${orderPendingCancel.id}/`, {        status: 'cancelled',
       });
       setOrders((prev) => prev.map((o) => (o.id === data.id ? data : o)));
       showToast(`Order ${data.orderNumber} cancelled — stock has been restored.`);
@@ -249,8 +246,7 @@ export default function Orders() {
     if (!orderPendingDelete) return;
     setIsDeleting(true);
     try {
-      await api.delete(`/orders/orders/${orderPendingDelete.id}/`);
-      setOrders((prev) => prev.filter((o) => o.id !== orderPendingDelete.id));
+      await api.delete(`/orders/${orderPendingDelete.id}/`);      setOrders((prev) => prev.filter((o) => o.id !== orderPendingDelete.id));
       showToast(`Order ${orderPendingDelete.orderNumber} deleted.`);
       setOrderPendingDelete(null);
       setSelectedOrder(null);
