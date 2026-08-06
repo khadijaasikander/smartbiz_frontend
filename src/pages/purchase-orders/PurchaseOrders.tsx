@@ -325,8 +325,12 @@ export default function PurchaseOrders() {
       showToast(`Purchase order ${data.poNumber} cancelled.`);
       setPoPendingCancel(null);
       setSelectedPO(null);
-    } catch {
-      showToast('Could not cancel purchase order.', 'error');
+    } catch (err) {
+      // Surfaces the real backend message — e.g. the 24-hour
+      // cancellation-window error — instead of a generic one that
+      // would hide the actual reason from the user.
+      const axiosErr = err as AxiosError;
+      showToast(extractFirstError(axiosErr.response?.data) || 'Could not cancel purchase order.', 'error');
     } finally {
       setIsCancelling(false);
     }

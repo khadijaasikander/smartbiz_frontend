@@ -775,3 +775,14 @@ AI Assistant: now sends prior conversation turns alongside each new message (pai
 **Changes made:**
 src/styles/variables.css — overflow-x moved from `html, body` to `body` only (root cause fix). src/pages/marketing/Landing.module.css — removed overflow-x from .page (earlier, insufficient fix, kept as harmless), added .ctaDisabled. src/pages/marketing/Landing.tsx — added comingSoon field to PLANS, conditional disabled span vs Link in pricing CTA. src/pages/ai-assistant/AIAssistant.tsx — historyToSend built from current messages before each send, chatAreaRef + scroll-to-bottom effect.
 
+## Aug 6 (late) — PO cancellation: vendor notification email + 24-hour window
+
+**Prompt:**
+Confirmed PO-to-vendor email now works in production. Two follow-ups: (1) cancelling a sent PO doesn't notify the vendor at all, (2) add a business rule limiting cancellation to within 24 hours of sending.
+
+**Result:**
+Added a cancellation-notice email (reusing the same defensive SendGrid pattern as the existing send-to-vendor email — never blocks the cancel action itself if the email fails, skips silently if no vendor email or notifications are disabled). Added a 24-hour window check based on sent_at, not created_at — a draft PO was never communicated to the vendor, so nothing's been committed to yet and it stays cancellable anytime; only a sent PO past 24 hours since sending is blocked, with a clear error message rather than a generic failure. Frontend's cancel handler updated to surface that real backend message instead of a generic toast.
+
+**Changes made:**
+apps/vendors/views.py — new _send_cancellation_email() helper, cancel() action now checks hours since sent_at before allowing cancellation (drafts exempt), fires the cancellation email only when the PO being cancelled had actually been sent. src/pages/purchase-orders/PurchaseOrders.tsx — confirmCancel now uses extractFirstError to surface the real backend error message.
+
