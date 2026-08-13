@@ -473,16 +473,20 @@ export default function Vendors() {
                       </div>
                     </div>
                     <div className={styles.vpRowActions}>
-                      <button
-                        className={styles.createPoButton}
-                        onClick={() => handleCreatePoFromRow(vp)}
-                        title="Create a purchase order for this product"
-                      >
-                        <ShoppingCart size={13} /> Create PO
-                      </button>
-                      <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
-                        <Trash2 size={14} />
-                      </button>
+                      {canManage && (
+                        <button
+                          className={styles.createPoButton}
+                          onClick={() => handleCreatePoFromRow(vp)}
+                          title="Create a purchase order for this product"
+                        >
+                          <ShoppingCart size={13} /> Create PO
+                        </button>
+                      )}
+                      {canManage && (
+                        <button className={styles.iconButton} onClick={() => handleRemoveVendorProduct(vp)}>
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
