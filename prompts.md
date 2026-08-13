@@ -786,3 +786,13 @@ Added a cancellation-notice email (reusing the same defensive SendGrid pattern a
 **Changes made:**
 apps/vendors/views.py — new _send_cancellation_email() helper, cancel() action now checks hours since sent_at before allowing cancellation (drafts exempt), fires the cancellation email only when the PO being cancelled had actually been sent. src/pages/purchase-orders/PurchaseOrders.tsx — confirmCancel now uses extractFirstError to surface the real backend error message.
 
+## Aug 7 (post-demo) — Gate vendor price-list row actions for employees
+
+**Prompt:**
+"Create PO" and the remove-from-price-list icon on each vendor product row were visible to every role, including employees who shouldn't be able to trigger either.
+
+**Result:**
+Both buttons wrapped in the existing canManage check, matching the pattern already used elsewhere on this page (Add Vendor). Employees now see the read-only price-list detail with no write actions available on it.
+
+**Changes made:**
+Vendors.tsx — canManage gate added around both buttons in the vpRowActions block.
