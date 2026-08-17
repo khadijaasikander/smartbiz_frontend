@@ -796,3 +796,15 @@ Both buttons wrapped in the existing canManage check, matching the pattern alrea
 
 **Changes made:**
 Vendors.tsx — canManage gate added around both buttons in the vpRowActions block.
+
+## Aug 17 (post-demo) — AI Agent order proposals show discount/tax/delivery breakdown
+
+**Prompt:**
+Pairs with the backend discount/delivery support — proposal card needed to display the breakdown and pass the fields through on confirm.
+
+**Result:**
+Order proposal cards now show discount/tax/delivery rows when non-zero, and confirming passes those fields to the real order-creation endpoint.
+
+**Changes made:**
+AIAssistant.tsx — confirm handler + proposal card display updated.
+

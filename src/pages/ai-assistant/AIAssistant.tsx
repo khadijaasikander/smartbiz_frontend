@@ -363,6 +363,11 @@ export default function AIAssistant() {
             orderType: proposal.order_type,
             customerName: proposal.customer_name || '',
             items,
+            discountType: proposal.discount_type || 'flat',
+            discountValue: proposal.discount_value || '0',
+            taxType: proposal.tax_type || 'flat',
+            taxValue: proposal.tax_value || '0',
+            deliveryCharge: proposal.delivery_charge || '0',
           });
           break;
         }
@@ -424,6 +429,24 @@ export default function AIAssistant() {
                 </span>
               </div>
             ))}
+            {Number(proposal.discount_amount) > 0 && (
+              <div className={styles.proposalRow}>
+                <span className={styles.proposalLabel}>Discount</span>
+                <span>− PKR {String(proposal.discount_amount)}</span>
+              </div>
+            )}
+            {Number(proposal.tax_amount) > 0 && (
+              <div className={styles.proposalRow}>
+                <span className={styles.proposalLabel}>Tax</span>
+                <span>+ PKR {String(proposal.tax_amount)}</span>
+              </div>
+            )}
+            {Number(proposal.delivery_charge) > 0 && (
+              <div className={styles.proposalRow}>
+                <span className={styles.proposalLabel}>Delivery</span>
+                <span>+ PKR {String(proposal.delivery_charge)}</span>
+              </div>
+            )}
             <div className={styles.proposalTotal}>
               <span>Estimated Total</span>
               <span>PKR {String(proposal.estimated_total)}</span>
